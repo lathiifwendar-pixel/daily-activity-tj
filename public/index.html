@@ -260,7 +260,8 @@ nav.bar button[aria-current=page]::before{content:"";position:absolute;top:0;lef
             <select id="fOperator"><option value="">Pilih</option></select></div>
         </div>
         <div class="joinfo hidden" id="joInfo" style="margin:-4px 0 12px"></div>
-        <div class="field" style="margin-bottom:0"><label for="fKategori">Kategori kendala</label><select id="fKategori"></select></div>
+        <div class="field" style="margin-bottom:0"><label id="lblPerangkat">Jenis perangkat</label><div class="seg" id="fPerangkat" role="radiogroup" aria-labelledby="lblPerangkat"></div></div>
+        <input type="hidden" id="fKategori">
       </div>
 
       <div class="card">
@@ -362,9 +363,9 @@ nav.bar button[aria-current=page]::before{content:"";position:absolute;top:0;lef
    Isi API_URL dengan URL Web App Apps Script (…/exec), lalu upload ulang ke GitHub.
    Bisa juga dikosongkan dan diisi per HP lewat menu Pengaturan. */
 const CONFIG = {
-  API_URL:'https://script.google.com/macros/s/AKfycbz8bAHPZ6Lq7Ew5nt-9np6xppV1OlY0cRp-H5WHLYjgQdNmBnEaOFCIc-HuHWtIWruQ/exec',
-  SHEET_URL: '',   // opsional: link Google Spreadsheet Anda (cadangan bila server belum terhubung)
-  DRIVE_URL: '',   // opsional: link folder Google Drive foto
+  API_URL: 'https://script.google.com/macros/s/AKfycbz8bAHPZ6Lq7Ew5nt-9np6xppV1OlY0cRp-H5WHLYjgQdNmBnEaOFCIc-HuHWtIWruQ/exec',
+  SHEET_URL: 'https://docs.google.com/spreadsheets/d/1I1HC8mo4rUUQmcUF_Rsj3jBjE_ubKSWPr3Rna5x2FyU/edit?usp=sharing',   // opsional: link Google Spreadsheet Anda (cadangan bila server belum terhubung)
+  DRIVE_URL: 'https://drive.google.com/drive/folders/1qrX6itbLtl91a0paZzRAvlyB4ZsPL0gL?usp=drive_link',   // opsional: link folder Google Drive foto
   TIMEOUT_MS: 90000,
   MAX_FOTO: 3,
   FOTO_SISI: 1280,
@@ -375,8 +376,15 @@ const CONFIG = {
    Data dari Sheet (tab Master_Armada) menggantikan daftar ini bila tersedia. */
 const MASTER = 'AB7123ZR-1,AB7124ZR-2,AB7843AK-42,AB7847AK-43,AB7826AK-44,AB7835AK-45,AB7849AK-46,AB7854AK-47,AB7829AK-48,AB7827AK-49,AB7825AK-50,AB7830AK-51,AB7856AK-52,AB7821AK-53,AB7831AK-54,AB7848AK-55,AB7837AK-56,AB7828AK-57,AB7857AK-58,AB7859AK-59,AB7852AK-60,AB7842AK-61,AB7824AK-62,AB7845AK-63,AB7851AK-64,AB7846AK-65,AB7836AK-66,AB7858AK-67,AB7853AK-68,AB7860AK-69,AB7841AK-74,AB7834AK-75,AB7844AK-76,AB7833AK-77,AB7838AK-78,AB7832AK-79,AB7839AK-80,AB7855AK-81,AB7840AK-82,AB7822AK-83,AB7823AK-84,AB7850AK-85,AB7863AK-86,AB7867AK-87,AB7868AK-88,AB7869AK-89,AB7870AK-90,AB7871AK-91,AB7865AK-92,AB7872AK-93,AB7873AK-94,AB7874AK-95,AB7875AK-96,AB7876AK-97,AB7877AK-98,AB7879AK-99,AB7880AK-100,AB7881AK-101,AB7882AK-102,AB7864AK-103,AB7862AK-104,AB7866AK-105,AB7924AK-106,AB7925AK-107,AB7926AK-108,AB7927AK-109,AB7928AK-110,AB7929AK-111,AB7930AK-112,AB7931AK-113,AB7058BK-127,AB7933AK-26,AB7939AK-27,AB7940AK-28,AB7941AK-29,AB7942AK-30,AB7934AK-31,AB7935AK-32,AB7936AK-33,AB7937AK-34,AB7938AK-35,AB7918AK-36,AB7943AK-37,AB7944AK-38,AB7945AK-39,AB7946AK-40,AB7917AK-41,AB7059BK-70,AB7060BK-71,AB7061BK-72,AB7062BK-73,AB7904AK-114,AB7905AK-115,AB7906AK-116,AB7907AK-117,AB7908AK-118,AB7909AK-119,AB7910AK-120,AB7911AK-121,AB7912AK-122,AB7913AK-123,AB7914AK-124,AB7915AK-125,AB7916AK-126,AB7063BK-128,AB7319BK-1,AB7320BK-2,AB7321BK-3,AB7322BK-4,AB7323BK-5,AB7324BK-6,AB7326BK-7,AB7327BK-8,AB7328BK-9,AB7329BK-10,AB7318BK-11,AB7325BK-12,AB7330BK-13,AB7332BK-14,AB7335BK-15,AB7336BK-16,AB7338BK-17,AB7340BK-18,AB7341BK-19,AB7343BK-20,AB7331BK-21,AB7334BK-22,AB7339BK-23,AB7342BK-24,AB7344BK-25'.split(',');
 
+const KAT_PERANGKAT = {
+  'MDVR': ['Memory / SD Card', 'MDVR Offline', 'Video Loss', 'Kamera (tertutup / rusak / buram)',
+    'Power / Main Power Failure', 'GNSS / Antena', 'Sinyal / SIM / Kuota', 'Penyegelan / Standarisasi', 'Lainnya'],
+  'Fuel Sensor': ['Fuel / Sensor BBM tidak kirim data', 'Pembacaan fuel tidak akurat', 'Kabel / konektor sensor fuel',
+    'Kalibrasi tangki', 'Pemasangan sensor fuel', 'Upgrade FMB125', 'Lainnya (Fuel)']
+};
 const DEF = {
   teknisi: [],
+  perangkat: ['MDVR', 'Fuel Sensor'], kategoriPerangkat: KAT_PERANGKAT,
   kategori: ['Memory / SD Card', 'MDVR Offline', 'Video Loss', 'Kamera (tertutup / rusak / buram)',
     'Fuel / Sensor BBM tidak kirim data', 'Power / Main Power Failure', 'GNSS / Antena', 'Sinyal / SIM / Kuota',
     'Upgrade FMB125', 'Penyegelan / Standarisasi', 'Lainnya'],
@@ -513,9 +521,10 @@ function rapikanNama(v) {
 function renderFormOptions() {
   const c = S.cfg;
   $('#dlTeknisi').innerHTML = namaDikenal().map(n => '<option value="' + esc(n) + '">').join('');
-  const kat = $('#fKategori').value;
-  $('#fKategori').innerHTML = c.kategori.map(k => '<option>' + esc(k) + '</option>').join('');
-  if (kat && c.kategori.indexOf(kat) >= 0) $('#fKategori').value = kat;
+  const pf = ($('input[name=perangkat]:checked') || {}).value || ls.get('perangkat') || c.perangkat[0];
+  $('#fPerangkat').innerHTML = c.perangkat.map(p =>
+    '<label><input type="radio" name="perangkat" value="' + esc(p) + '"' + (p === pf ? ' checked' : '') + '><span>' + esc(p) + '</span></label>').join('');
+  renderKategori();
   const op = $('#fOperator').value;
   $('#fOperator').innerHTML = '<option value="">Pilih</option>' + c.operator.map(o => '<option>' + esc(o) + '</option>').join('');
   if (op) $('#fOperator').value = op;
@@ -523,6 +532,10 @@ function renderFormOptions() {
   $('#fStatus').innerHTML = c.status.map(s =>
     '<label><input type="radio" name="status" value="' + esc(s) + '"' + (s === st ? ' checked' : '') + '><span class="s-' + sClass(s) + '">' + esc(s) + '</span></label>').join('');
   updateStatusHint(); unitCheck(); renderQuick();
+}
+function renderKategori() { // kategori = jenis perangkat yang dipilih
+  const p = ($('input[name=perangkat]:checked') || {}).value || S.cfg.perangkat[0];
+  $('#fKategori').value = p;
 }
 const QUICK = [
   { k: /memory|sd ?card|sdcard/i, p: [['SD card rusak / bad sector', 'Ganti SD card'], ['SD card penuh / belum diformat', 'Format SD card'], ['SD card tidak terbaca (slot kotor / longgar)', 'Bersihkan slot, pasang ulang SD card']] },
@@ -615,7 +628,7 @@ function joInfo() {
   if (same && same.jo && (!$('#fJo').value || $('#fJo').dataset.auto === '1')) { $('#fJo').value = same.jo; $('#fJo').dataset.auto = '1'; }
   box.innerHTML = same
     ? 'Lanjutan pekerjaan yang masih terbuka: <b>' + esc(same.kategori) + '</b>' + (same.jo ? ' · <b>' + esc(joLabel(same.jo)) + '</b>' : ' · belum ada JO') + ' · ' + esc(same.status) + ' (update ' + esc(tglPendek(same.terakhir)) + ')'
-    : 'Unit ini punya pekerjaan terbuka lain: ' + items.map(i => '<b>' + esc(i.kategori) + '</b>' + (i.jo ? ' (' + esc(joLabel(i.jo)) + ')' : '')).join(', ') + '. Pilih kategori yang sama untuk melanjutkan.';
+    : 'Unit ini punya pekerjaan terbuka lain: ' + items.map(i => '<b>' + esc(i.kategori) + '</b>' + (i.jo ? ' (' + esc(joLabel(i.jo)) + ')' : '')).join(', ') + '. Pilih jenis perangkat yang sama untuk melanjutkan.';
   box.classList.remove('hidden');
 }
 function sugRender() {
@@ -653,7 +666,7 @@ async function beriCap(dataUrl, m) {
   const fs = Math.max(14, Math.round(c.width * 0.026)), padd = Math.round(fs * 0.7), lh = Math.round(fs * 1.35);
   const p = m.tanggal.split('-');
   const l1 = m.unit + ' | ' + p[2] + '/' + p[1] + '/' + p[0] + ' ' + m.jam + ' WIB';
-  const l2 = m.kategori + ' | ' + m.status + ' | ' + m.teknisi;
+  const l2 = (m.perangkat || m.kategori) + ' | ' + m.status + ' | ' + m.teknisi;
   const bh = lh * 2 + padd * 1.4;
   x.fillStyle = 'rgba(0,0,0,.72)'; x.fillRect(0, c.height - bh, c.width, bh);
   x.textBaseline = 'top'; x.fillStyle = '#fff'; x.font = 'bold ' + fs + 'px sans-serif';
@@ -681,7 +694,7 @@ function renderFoto() {
 function readForm() {
   return {
     tanggal: $('#fTanggal').value, jam: $('#fJam').value, teknisi: rapikanNama($('#fTeknisi').value),
-    unit: resolveUnit($('#fUnit').value).unit, jo: $('#fJo').value.replace(/\s+/g, ' ').trim().toUpperCase(), operator: $('#fOperator').value, kategori: $('#fKategori').value,
+    unit: resolveUnit($('#fUnit').value).unit, jo: $('#fJo').value.replace(/\s+/g, ' ').trim().toUpperCase(), operator: $('#fOperator').value, perangkat: ($('input[name=perangkat]:checked') || {}).value || '', kategori: $('#fKategori').value,
     kendala: $('#fKendala').value.trim(), akar: $('#fAkar').value.trim(), tindakan: $('#fTindakan').value.trim(),
     status: ($('input[name=status]:checked') || {}).value || '', segel: $('#fSegel').value.trim(), catatan: $('#fCatatan').value.trim()
   };
@@ -690,7 +703,7 @@ function validate(e) {
   if (e.teknisi.length < 2) return 'Ketik nama teknisi.';
   if (!e.tanggal || !e.jam) return 'Isi tanggal dan jam.';
   if (e.unit.length < 3) return 'Isi unit armada.';
-  if (!e.kategori) return 'Pilih kategori kendala.';
+  if (!e.perangkat) return 'Pilih jenis perangkat.';
   if (e.tindakan.length < 3) return 'Isi penanganan teknisi.';
   if (!e.status) return 'Pilih status pekerjaan.';
   if (e.status === 'Selesai' && e.akar.length < 3) return 'Isi akar masalah untuk laporan Selesai.';
@@ -757,7 +770,7 @@ async function updateQueue() {
 async function showQueue() {
   let items = []; try { items = await idb.all(); } catch (e) {}
   if (!items.length) return;
-  $('#qList').innerHTML = items.map(it => '<div class="qrow"><span class="plat">' + esc(it.entry.unit) + '</span> ' + esc(it.entry.kategori) + (it.entry.jo ? ' · ' + esc(joLabel(it.entry.jo)) : '') +
+  $('#qList').innerHTML = items.map(it => '<div class="qrow"><span class="plat">' + esc(it.entry.unit) + '</span> ' + esc(it.entry.perangkat || it.entry.kategori) + (it.entry.jo ? ' · ' + esc(joLabel(it.entry.jo)) : '') +
     '<div class="hint">' + esc(tglPendek(it.entry.tanggal)) + ' ' + esc(it.entry.jam) + ' · ' + esc(it.entry.teknisi) + ' · ' + it.photos.length + ' foto' +
     (it.err ? '<br><b style="color:var(--esc)">Ditolak server: ' + esc(it.err) + '</b>' : '') + '</div>' +
     '<button class="btn danger sm" type="button" data-qdel="' + esc(it.id) + '" style="margin-top:6px">Hapus dari HP</button></div>').join('');
@@ -816,7 +829,7 @@ function renderRekap(loading) {
   box.innerHTML = (pre || '') + '<p class="hint" style="margin:0 0 8px">' + esc(per) + (loading ? ' · memuat…' : '') + '</p>' +
     '<div class="kpis"><div class="kpi"><b>' + st.total + '</b><span>Laporan</span></div><div class="kpi"><b>' + st.unitUnik + '</b><span>Unit</span></div>' +
     '<div class="kpi ok"><b>' + done + '</b><span>Selesai</span></div><div class="kpi wait"><b>' + (st.total - done) + '</b><span>Belum selesai</span></div></div>' +
-    (st.total ? '<div class="card"><h2>Per teknisi</h2>' + bars(st.byTeknisi) + '</div><div class="card"><h2>Per kategori</h2>' + bars(st.byKategori) + '</div>' : '') +
+    (st.total ? '<div class="card"><h2>Per teknisi</h2>' + bars(st.byTeknisi) + '</div><div class="card"><h2>Per perangkat</h2>' + bars(st.byPerangkat || {}) + '</div>' : '') +
     '<div class="card"><h2>Teks rekap</h2><textarea class="recap" id="recapText" readonly></textarea>' +
     '<div class="btns" style="margin-top:10px"><button class="btn" type="button" data-act="copy">Salin teks</button>' +
     '<button class="btn ghost" type="button" data-act="tg"' + (S.cfg.telegram ? '' : ' disabled title="Telegram belum diatur"') + '>Kirim ke Telegram</button>' +
@@ -833,7 +846,7 @@ function renderTerbuka(loading) {
   box.innerHTML = (pre || '') + '<p class="hint" style="margin:0 0 10px">' + o.length + ' unit belum selesai. Yang paling lama tidak diperbarui ada di atas.</p>' +
     '<button class="btn ghost block" type="button" data-act="xlstindak" style="margin-bottom:12px">Ekspor ke Spreadsheet</button>' +
     o.map((it, i) => '<div class="item s-' + sClass(it.status) + '"><div class="h"><span><span class="plat">' + esc(it.unit) + '</span>' + (it.operator ? '<span class="op">' + esc(it.operator) + '</span>' : '') + (it.jo ? '<span class="jo">' + esc(joLabel(it.jo)) + '</span>' : '') +
-      '</span><span class="stamp ' + sClass(it.status) + '">' + esc(it.status) + '</span></div><div class="k">' + esc(it.kategori) + '</div>' +
+      '</span><span class="stamp ' + sClass(it.status) + '">' + esc(it.status) + '</span></div><div class="k">' + esc(it.perangkat || it.kategori) + '</div>' +
       (it.kendala ? '<p>Keluhan: ' + esc(it.kendala) + '</p>' : '') + (it.akar ? '<p class="akar">Akar Masalah: ' + esc(it.akar) + '</p>' : '') + '<p>Penanganan terakhir: ' + esc(it.tindakan) + '</p>' +
       '<div class="m">' + esc(it.teknisi) + ' · update ' + esc(tglPendek(it.terakhir)) + (it.umur ? ' (' + it.umur + ' hari lalu)' : ' (hari ini)') + ' · mulai ' + esc(tglPendek(it.mulai)) + '</div>' +
       '<div class="links"><button type="button" class="btn sm" data-lanjut="' + i + '">Tindak lanjut</button></div></div>').join('');
@@ -843,12 +856,12 @@ function renderRiwayat(loading) {
   if (pre && !S.dash) { box.innerHTML = pre; return; }
   const q = $('#cari').value.trim().toLowerCase();
   let rows = S.dash.rows.slice().reverse();
-  if (q) rows = rows.filter(r => [r.unit, r.jo, r.teknisi, r.kategori, r.tindakan, r.kendala, r.akar, r.status, r.segel].join(' ').toLowerCase().indexOf(q) >= 0);
+  if (q) rows = rows.filter(r => [r.unit, r.jo, r.teknisi, r.perangkat, r.kategori, r.tindakan, r.kendala, r.akar, r.status, r.segel].join(' ').toLowerCase().indexOf(q) >= 0);
   if (!rows.length) { box.innerHTML = (pre || '') + '<div class="empty">Belum ada laporan pada periode ini.</div>'; return; }
   const shown = rows.slice(0, S.shown);
   box.innerHTML = (pre || '') + '<p class="hint" style="margin:0 0 10px">' + rows.length + ' laporan</p><button class="btn ghost block" type="button" data-act="xlsriwayat" style="margin-bottom:12px">Ekspor ke Spreadsheet</button>' + shown.map(r =>
     '<div class="item s-' + sClass(r.status) + '"><div class="h"><span><span class="plat">' + esc(r.unit) + '</span>' + (r.operator ? '<span class="op">' + esc(r.operator) + '</span>' : '') + (r.jo ? '<span class="jo">' + esc(joLabel(r.jo)) + '</span>' : '') +
-    '</span><span class="stamp ' + sClass(r.status) + '">' + esc(r.status) + '</span></div><div class="k">' + esc(r.kategori) + '</div>' +
+    '</span><span class="stamp ' + sClass(r.status) + '">' + esc(r.status) + '</span></div><div class="k">' + esc(r.perangkat || r.kategori) + '</div>' +
     (r.kendala ? '<p>Keluhan: ' + esc(r.kendala) + '</p>' : '') + (r.akar ? '<p class="akar">Akar Masalah: ' + esc(r.akar) + '</p>' : '') + '<p>Penanganan: ' + esc(r.tindakan) + '</p>' +
     (r.segel ? '<p>No. segel: ' + esc(r.segel) + '</p>' : '') + (r.catatan ? '<p>Catatan: ' + esc(r.catatan) + '</p>' : '') +
     '<div class="m">' + esc(r.teknisi) + ' · ' + esc(tglPendek(r.tanggal)) + ' ' + esc(r.jam) + ' WIB</div>' +
@@ -865,7 +878,7 @@ function copyText(t) {
 const csvCell = v => { let s = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
 function unduhCsv() {
   const d = S.dash; if (!d || !d.rows.length) { toast('Tidak ada data untuk diunduh.', 'err'); return; }
-  const cols = [['Tanggal', 'tanggal'], ['Jam', 'jam'], ['Teknisi', 'teknisi'], ['Operator', 'operator'], ['Unit', 'unit'], ['No. JO', 'jo'], ['Kategori', 'kategori'], ['Keluhan', 'kendala'], ['Akar Masalah', 'akar'],
+  const cols = [['Tanggal', 'tanggal'], ['Jam', 'jam'], ['Teknisi', 'teknisi'], ['Operator', 'operator'], ['Unit', 'unit'], ['No. JO', 'jo'], ['Perangkat', 'perangkat'], ['Keluhan', 'kendala'], ['Akar Masalah', 'akar'],
     ['Penanganan', 'tindakan'], ['Status', 'status'], ['No. Segel', 'segel'], ['Catatan', 'catatan'], ['Foto', 'foto']];
   const lines = [cols.map(c => c[0]).join(',')];
   d.rows.forEach(r => lines.push(cols.map(c => csvCell(c[1] === 'foto' ? r.foto.join(' ') : r[c[1]])).join(',')));
@@ -878,8 +891,8 @@ function cetak() {
   const d = S.dash; if (!d) return;
   const per = d.label ? d.label : d.from === d.to ? tglPanjang(d.from) : tglPendek(d.from) + ' sampai ' + tglPendek(d.to), st = d.stats;
   $('#printArea').innerHTML = '<h1>Daily Activity Teknisi - Trans Jogja</h1><p>' + esc(per) + ' · ' + st.total + ' laporan, ' + st.unitUnik + ' unit, ' + (st.byStatus['Selesai'] || 0) + ' selesai</p>' +
-    '<table><thead><tr><th>Tanggal</th><th>Jam</th><th>Unit</th><th>No. JO</th><th>Kategori</th><th>Keluhan / akar masalah / penanganan</th><th>Status</th><th>Teknisi</th></tr></thead><tbody>' +
-    d.rows.map(r => '<tr><td>' + esc(tglPendek(r.tanggal)) + '</td><td>' + esc(r.jam) + '</td><td>' + esc(r.unit) + '</td><td>' + esc(r.jo) + '</td><td>' + esc(r.kategori) + '</td><td>' +
+    '<table><thead><tr><th>Tanggal</th><th>Jam</th><th>Unit</th><th>No. JO</th><th>Perangkat</th><th>Keluhan / akar masalah / penanganan</th><th>Status</th><th>Teknisi</th></tr></thead><tbody>' +
+    d.rows.map(r => '<tr><td>' + esc(tglPendek(r.tanggal)) + '</td><td>' + esc(r.jam) + '</td><td>' + esc(r.unit) + '</td><td>' + esc(r.jo) + '</td><td>' + esc(r.perangkat || '') + '</td><td>' +
       (r.kendala ? 'Keluhan: ' + esc(r.kendala) + '<br>' : '') + (r.akar ? 'Akar Masalah: ' + esc(r.akar) + '<br>' : '') + 'Penanganan: ' + esc(r.tindakan) + '</td><td>' + esc(r.status) + '</td><td>' + esc(r.teknisi) + '</td></tr>').join('') + '</tbody></table>';
   window.print();
 }
@@ -926,7 +939,7 @@ function lanjutan(i) {
   const it = S.dash.open[i]; if (!it) return;
   setTab('lapor');
   $('#fUnit').value = it.unit; $('#fOperator').value = it.operator || ''; $('#fOperator').dataset.auto = '';
-  if ($$('#fKategori option').some(o => o.value === it.kategori)) { $('#fKategori').value = it.kategori; renderQuick(); }
+  { const pv = it.perangkat || it.kategori, rp = $$('input[name=perangkat]').find(r => r.value === pv); if (rp) { rp.checked = true; renderKategori(); } }
   $('#fJo').value = it.jo || ''; $('#fJo').dataset.auto = ''; unitCheck();
   $('#fKendala').value = it.kendala || ''; $('#fAkar').value = it.akar || ''; $('#fTindakan').value = ''; $$('input[name=status]').forEach(r => { r.checked = false; }); updateStatusHint();
   S.lanjutan = it; const n = $('#editNote');
@@ -946,14 +959,13 @@ function bind() {
     const s = ev.target.closest('[data-sebab]');
     if (s) { tambahTeks('fAkar', s.dataset.sebab); if (!$('#fTindakan').value.trim()) tambahTeks('fTindakan', s.dataset.aksi); }
   });
-  $('#fKategori').addEventListener('change', renderQuick);
+  $('#fPerangkat').addEventListener('change', () => { const p = ($('input[name=perangkat]:checked') || {}).value; if (p) ls.set('perangkat', p); renderKategori(); renderQuick(); joInfo(); });
   $('#fUnit').addEventListener('input', () => { unitCheck(); sugRender(); });
   $('#fUnit').addEventListener('focus', sugRender);
   $('#fUnit').addEventListener('keydown', ev => { if (ev.key === 'Escape') sugHide(); if (ev.key === 'Enter' && !$('#unitSug').classList.contains('hidden')) { const b = $('#unitSug button'); if (b) { ev.preventDefault(); pilihUnit(b.dataset.unit); } } });
   $('#unitSug').addEventListener('mousedown', ev => { const b = ev.target.closest('[data-unit]'); if (b) { ev.preventDefault(); pilihUnit(b.dataset.unit); } });
   $('#unitSug').addEventListener('click', ev => { const b = ev.target.closest('[data-unit]'); if (b) pilihUnit(b.dataset.unit); });
   $('#fUnit').addEventListener('blur', () => { setTimeout(() => { sugHide(); const r = resolveUnit($('#fUnit').value); if (r.unit && r.found) $('#fUnit').value = r.unit; unitCheck(); }, 150); });
-  $('#fKategori').addEventListener('change', joInfo);
   $('#fJo').addEventListener('input', () => { $('#fJo').dataset.auto = ''; });
   $('#fOperator').addEventListener('change', () => { $('#fOperator').dataset.auto = ''; });
   $('#fStatus').addEventListener('change', updateStatusHint);
@@ -985,7 +997,7 @@ function bind() {
   $('#sSave').addEventListener('click', async () => { saveSettings(); closeModal('#mSettings'); updateBanner(); await loadConfig(); flushQueue(); if (S.tab !== 'lapor') loadDash(true); toast('Pengaturan disimpan.', 'ok'); });
   $('#sTest').addEventListener('click', async () => {
     saveSettings(); $('#sMsg').textContent = 'Menguji…';
-    try { const c = await api('config'); $('#sMsg').textContent = 'Terhubung. ' + c.kategori.length + ' kategori, ' + c.armada.length + ' unit di Master_Armada.'; }
+    try { const c = await api('config'); $('#sMsg').textContent = 'Terhubung. ' + c.perangkat.length + ' jenis perangkat, ' + c.armada.length + ' unit di Master_Armada.'; }
     catch (e) { $('#sMsg').textContent = e.message; }
   });
   window.addEventListener('online', () => { updateQueue(); flushQueue(); });
