@@ -261,11 +261,13 @@ nav.bar button[aria-current=page]::before{content:"";position:absolute;top:0;lef
         </div>
         <div class="joinfo hidden" id="joInfo" style="margin:-4px 0 12px"></div>
         <div class="field" style="margin-bottom:0"><label id="lblPerangkat">Jenis perangkat</label><div class="seg" id="fPerangkat" role="radiogroup" aria-labelledby="lblPerangkat"></div></div>
-        <input type="hidden" id="fKategori">
       </div>
 
       <div class="card">
         <h2 class="sec"><i><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg></i>Issue</h2>
+        <div class="field"><label for="fKategori">Kategori issue</label>
+          <select id="fKategori"><option value="">Pilih jenis perangkat dulu</option></select>
+          <div class="hint" id="issueHint" style="margin-top:4px"></div></div>
         <div class="field"><label for="fKendala">Keluhan</label>
           <textarea id="fKendala" rows="2" placeholder="Contoh: video loss CH4, status MDVR offline sejak pagi"></textarea></div>
         <div class="field"><label for="fAkar">Akar Masalah</label>
@@ -374,23 +376,63 @@ const CONFIG = {
 
 /* Master armada bawaan: plat tanpa spasi + "-" + no lambung (format MDVR).
    Data dari Sheet (tab Master_Armada) menggantikan daftar ini bila tersedia. */
-const MASTER = 'AB7123ZR-1,AB7124ZR-2,AB7843AK-42,AB7847AK-43,AB7826AK-44,AB7835AK-45,AB7849AK-46,AB7854AK-47,AB7829AK-48,AB7827AK-49,AB7825AK-50,AB7830AK-51,AB7856AK-52,AB7821AK-53,AB7831AK-54,AB7848AK-55,AB7837AK-56,AB7828AK-57,AB7857AK-58,AB7859AK-59,AB7852AK-60,AB7842AK-61,AB7824AK-62,AB7845AK-63,AB7851AK-64,AB7846AK-65,AB7836AK-66,AB7858AK-67,AB7853AK-68,AB7860AK-69,AB7841AK-74,AB7834AK-75,AB7844AK-76,AB7833AK-77,AB7838AK-78,AB7832AK-79,AB7839AK-80,AB7855AK-81,AB7840AK-82,AB7822AK-83,AB7823AK-84,AB7850AK-85,AB7863AK-86,AB7867AK-87,AB7868AK-88,AB7869AK-89,AB7870AK-90,AB7871AK-91,AB7865AK-92,AB7872AK-93,AB7873AK-94,AB7874AK-95,AB7875AK-96,AB7876AK-97,AB7877AK-98,AB7879AK-99,AB7880AK-100,AB7881AK-101,AB7882AK-102,AB7864AK-103,AB7862AK-104,AB7866AK-105,AB7924AK-106,AB7925AK-107,AB7926AK-108,AB7927AK-109,AB7928AK-110,AB7929AK-111,AB7930AK-112,AB7931AK-113,AB7058BK-127,AB7933AK-26,AB7939AK-27,AB7940AK-28,AB7941AK-29,AB7942AK-30,AB7934AK-31,AB7935AK-32,AB7936AK-33,AB7937AK-34,AB7938AK-35,AB7918AK-36,AB7943AK-37,AB7944AK-38,AB7945AK-39,AB7946AK-40,AB7917AK-41,AB7059BK-70,AB7060BK-71,AB7061BK-72,AB7062BK-73,AB7904AK-114,AB7905AK-115,AB7906AK-116,AB7907AK-117,AB7908AK-118,AB7909AK-119,AB7910AK-120,AB7911AK-121,AB7912AK-122,AB7913AK-123,AB7914AK-124,AB7915AK-125,AB7916AK-126,AB7063BK-128,AB7319BK-1,AB7320BK-2,AB7321BK-3,AB7322BK-4,AB7323BK-5,AB7324BK-6,AB7326BK-7,AB7327BK-8,AB7328BK-9,AB7329BK-10,AB7318BK-11,AB7325BK-12,AB7330BK-13,AB7332BK-14,AB7335BK-15,AB7336BK-16,AB7338BK-17,AB7340BK-18,AB7341BK-19,AB7343BK-20,AB7331BK-21,AB7334BK-22,AB7339BK-23,AB7342BK-24,AB7344BK-25'.split(',');
+const MASTER = 'AB7123ZR-1,AB7124ZR-2,AB7843AK-42,AB7847AK-43,AB7826AK-44,AB7835AK-45,AB7849AK-46,AB7854AK-47,AB7829AK-48,AB7827AK-49,AB7825AK-50,AB7830AK-51,AB7856AK-52,AB7821AK-53,AB7831AK-54,AB7848AK-55,AB7837AK-56,AB7828AK-57,AB7857AK-58,AB7859AK-59,AB7852AK-60,AB7842AK-61,AB7824AK-62,AB7845AK-63,AB7851AK-64,AB7846AK-65,AB7836AK-66,AB7858AK-67,AB7853AK-68,AB7860AK-69,AB7841AK-74,AB7834AK-75,AB7844AK-76,AB7833AK-77,AB7838AK-78,AB7832AK-79,AB7839AK-80,AB7855AK-81,AB7840AK-82,AB7822AK-83,AB7823AK-84,AB7850AK-85,AB7863AK-86,AB7867AK-87,AB7868AK-88,AB7869AK-89,AB7870AK-90,AB7871AK-91,AB7865AK-92,AB7872AK-93,AB7873AK-94,AB7874AK-95,AB7875AK-96,AB7876AK-97,AB7877AK-98,AB7879AK-99,AB7880AK-100,AB7881AK-101,AB7882AK-102,AB7864AK-103,AB7862AK-104,AB7866AK-105,AB7924AK-106,AB7925AK-107,AB7926AK-108,AB7927AK-109,AB7928AK-110,AB7929AK-111,AB7930AK-112,AB7931AK-113,AB7058BK-127,AB7933AK-26,AB7939AK-27,AB7940AK-28,AB7941AK-29,AB7942AK-30,AB7934AK-31,AB7935AK-32,AB7936AK-33,AB7937AK-34,AB7938AK-35,AB7918AK-36,AB7943AK-37,AB7944AK-38,AB7945AK-39,AB7946AK-40,AB7917AK-41,AB7059BK-70,AB7060BK-71,AB7061BK-72,AB7062BK-73,AB7904AK-114,AB7905AK-115,AB7906AK-116,AB7907AK-117,AB7908AK-118,AB7909AK-119,AB7910AK-120,AB7911AK-121,AB7912AK-122,AB7913AK-123,AB7914AK-124,AB7915AK-125,AB7916AK-126,AB7063BK-128,AB7319BK-1,AB7320BK-2,AB7321BK-3,AB7322BK-4,AB7323BK-5,AB7324BK-6,AB7326BK-7,AB7327BK-8,AB7328BK-9,AB7329BK-10,AB7318BK-11,AB7325BK-12,AB7330BK-13,AB7332BK-14,AB7335BK-15,AB7336BK-16,AB7338BK-17,AB7340BK-18,AB7341BK-19,AB7343BK-20,AB7331BK-21,AB7334BK-22,AB7339BK-23,AB7342BK-24,AB7344BK-25,DB7301MK-TM-1-01,DB7302MK-TM-1-02,DB7303MK-TM-1-03,DB7304MK-TM-1-05,DB7305MK-TM-2-01,DB7306MK-TM-2-02,DB7307MK-TM-2-03,DB7308MK-TM-2-05,DB7309MK-TM-2-06,DB7310MK-TM-2-07,DB7311MK-TM-2-08,DB7312MK-TM-1-04,DB7313MK-TM-2-09,DB7314MK-CAD-01,DB7315MK-CAD-02,DB7316MK-TM-2-04,BK7536VK,BB1295QA,BK7530VK,BK7739VK,BUS02,BUS03,BUS01,BK7809VK,BK7734VK,BK7516UA,BK7512UA,BK7510UA,K7291C,BK7513UA,BK7514UA,H9613AG,B7136VDA,BK7013VR,BK7728VK,E7625AA,BK7511UA,BUS05,BB1072TA,BUS04,BUS06,BB1091TA,BK7694VD,BB1707QA,BK1076FZ,BB1067TA,BM7453JU,BK1397ZK,BB1856NC,CAD-04-R7290OA,CAD01-R7301OA,CAD02-R7304OA,CAD03-R7264OA,CAD05-R7296OA,TBI-01-R7260OA,TBI-02-R7259OA,TBI-03-R7258OA,TBI-04-R7281OA,TBI-05-R7308OA,TBI-06-R7314OA,TBI-07-R7297OA,TBI-08-R7291OA,TBI-09-R7313OA,TBI-10-R7285OA,TBI-11-R7283OA,TBI-12-R7288OA,TBI-13-R7309OA,TBII-01-R7276OA,TBII-02-R7278OA,TBII-03-R7275OA,TBII-04-R7274OA,TBII-05-R7271OA,TBII-06-R7287OA,TBII-07-R7269OA,TBII-08-R7267OA,TBII-09-R7268OA,TBII-10-R7266OA,TBII-11-R7265OA,TBII-12-R7299OA,TBII-13-R7263OA,TBII-14-R7262OA,TBII-15-R7261OA,TBII-16-R7270OA,TBII-17-R7279OA,TBIII-01-R7295OA,TBIII-02-R7302OA,TBIII-03-R7293OA,TBIII-04-R7307OA,TBIII-05-R7298OA,TBIII-06-R7303OA,TBIII-07-R7289OA,TBIII-08-R7306OA,TBIII-09-R7310OA,TBIII-10-R7312OA,TBIV-01-R7305OA,TBIV-02-R7280OA,TBIV-03-R7311OA,TBIV-04-R7284OA,TBIV-05-R7294OA,TBIV-06-R7286OA,TBIV-07-R7292OA,KOR1-01-B7422CAA,KOR1-02-B7424CAA,KOR1-03-B7421CAA,KOR1-04-B7423CAA,KOR1-06-B7433CAA,KOR1-07-B7430CAA,KOR1-08-B7431CAA,KOR1-09-B7432CAA,KOR1-10-B7434CAA,KOR2-01-B7273CAA,KOR2-02-B7274CAA,KOR2-03-B7268CAA,KOR2-04-B7277CAA,KOR2-05-B7269CAA,KOR2-06-B7271CAA,KOR2-07-B7270CAA,KORIDORII08B7272CAA,KOR2-09-B7276CAA,KOR2-10-B7275CAA,KOR3-01-B7342CAA,KOR3-02-B7330CAA,KOR3-03-B7322CAA,KOR3-04-B7346CAA,KOR3-05-B7344CAA,KOR3-06-B7340CAA,KOR3-07-B7338CAA,KOR3-08-B7334CAA,KOR3-09-B7336CAA,KOR3-10-B7317CAA,KOR4-01-B7349IG,KOR4-02-B7354IG,KOR4-03-B7361IG,KOR4-04-B7356IG,KOR4-05-B7351IG,KOR4-06-B7355IG,KOR4-07-B7362IG,KOR4-08-B7369IG,KOR4-09-B7350IG,KOR4-10-B7358IG,TP-001-F7603AC,TP-002-F7608AC,TP-003-F7604AC,TP-004-F7605AC,TP-005-F7606AC,TP-006-F7607AC,TP-007-F7602AC,TP-008-F7610AC,TP-009-F7609AC,TP-010-F7611AC,TP-011-F7616AC,TP-012-F7613AC,TP-013-F7635AC,TP-014-F7645AC,TP-015-F7634AC,TP-016-F7618AC,TP-017-F7630AC,TP-018-F7632AC,TP-019-F7627AC,TP-020-F7640AC,TP-021-F7646AC,TP-022-F7633AC,TP-023-F7648AC,TP-024-F7617AC,TP-025-F7629AC,TP-026-F7628AC,TP-027-F7631AC,TP-028-F7626AC,TP-029-F7643AC,TP-030-F7644AC,TP-031-F7641AC,TP-032-F7619AC,TP-033-F7642AC,TP-034-F7615AC,TP-035-F7636AC,TP-036-F7612AC,TP-037-F7649AC,TP-038-F7650AC,TP-039-F7647AC,TP-040-F7620AC,TP-041-F7639AC,TP-042-F7622AC,TP-043-F7638AC,TP-044-F7623AC,TP-045-F7614AC,TP-046-F7621AC,TP-047-F7624AC,TP-048-F7625AC,TP-049-F7637AC'.split(',');
+/* Operator bawaan untuk unit baru (NIAS dan KOR1-KOR4 dikosongkan sampai nama operatornya dikonfirmasi). */
+const MASTER_OP = {};
+'DB7301MK-TM-1-01,DB7302MK-TM-1-02,DB7303MK-TM-1-03,DB7304MK-TM-1-05,DB7305MK-TM-2-01,DB7306MK-TM-2-02,DB7307MK-TM-2-03,DB7308MK-TM-2-05,DB7309MK-TM-2-06,DB7310MK-TM-2-07,DB7311MK-TM-2-08,DB7312MK-TM-1-04,DB7313MK-TM-2-09,DB7314MK-CAD-01,DB7315MK-CAD-02,DB7316MK-TM-2-04'.split(',').forEach(u => { MASTER_OP[u] = 'Trans Manado'; });
+'CAD-04-R7290OA,CAD01-R7301OA,CAD02-R7304OA,CAD03-R7264OA,CAD05-R7296OA,TBI-01-R7260OA,TBI-02-R7259OA,TBI-03-R7258OA,TBI-04-R7281OA,TBI-05-R7308OA,TBI-06-R7314OA,TBI-07-R7297OA,TBI-08-R7291OA,TBI-09-R7313OA,TBI-10-R7285OA,TBI-11-R7283OA,TBI-12-R7288OA,TBI-13-R7309OA,TBII-01-R7276OA,TBII-02-R7278OA,TBII-03-R7275OA,TBII-04-R7274OA,TBII-05-R7271OA,TBII-06-R7287OA,TBII-07-R7269OA,TBII-08-R7267OA,TBII-09-R7268OA,TBII-10-R7266OA,TBII-11-R7265OA,TBII-12-R7299OA,TBII-13-R7263OA,TBII-14-R7262OA,TBII-15-R7261OA,TBII-16-R7270OA,TBII-17-R7279OA,TBIII-01-R7295OA,TBIII-02-R7302OA,TBIII-03-R7293OA,TBIII-04-R7307OA,TBIII-05-R7298OA,TBIII-06-R7303OA,TBIII-07-R7289OA,TBIII-08-R7306OA,TBIII-09-R7310OA,TBIII-10-R7312OA,TBIV-01-R7305OA,TBIV-02-R7280OA,TBIV-03-R7311OA,TBIV-04-R7284OA,TBIV-05-R7294OA,TBIV-06-R7286OA,TBIV-07-R7292OA'.split(',').forEach(u => { MASTER_OP[u] = 'Trans Banyumas'; });
+'TP-001-F7603AC,TP-002-F7608AC,TP-003-F7604AC,TP-004-F7605AC,TP-005-F7606AC,TP-006-F7607AC,TP-007-F7602AC,TP-008-F7610AC,TP-009-F7609AC,TP-010-F7611AC,TP-011-F7616AC,TP-012-F7613AC,TP-013-F7635AC,TP-014-F7645AC,TP-015-F7634AC,TP-016-F7618AC,TP-017-F7630AC,TP-018-F7632AC,TP-019-F7627AC,TP-020-F7640AC,TP-021-F7646AC,TP-022-F7633AC,TP-023-F7648AC,TP-024-F7617AC,TP-025-F7629AC,TP-026-F7628AC,TP-027-F7631AC,TP-028-F7626AC,TP-029-F7643AC,TP-030-F7644AC,TP-031-F7641AC,TP-032-F7619AC,TP-033-F7642AC,TP-034-F7615AC,TP-035-F7636AC,TP-036-F7612AC,TP-037-F7649AC,TP-038-F7650AC,TP-039-F7647AC,TP-040-F7620AC,TP-041-F7639AC,TP-042-F7622AC,TP-043-F7638AC,TP-044-F7623AC,TP-045-F7614AC,TP-046-F7621AC,TP-047-F7624AC,TP-048-F7625AC,TP-049-F7637AC'.split(',').forEach(u => { MASTER_OP[u] = 'Trans Pakuan'; });
 
 const KAT_PERANGKAT = {
-  'MDVR': ['Memory / SD Card', 'MDVR Offline', 'Video Loss', 'Kamera (tertutup / rusak / buram)',
-    'Power / Main Power Failure', 'GNSS / Antena', 'Sinyal / SIM / Kuota', 'Penyegelan / Standarisasi', 'Lainnya'],
-  'Fuel Sensor': ['Fuel / Sensor BBM tidak kirim data', 'Pembacaan fuel tidak akurat', 'Kabel / konektor sensor fuel',
-    'Kalibrasi tangki', 'Pemasangan sensor fuel', 'Upgrade FMB125', 'Lainnya (Fuel)']
+  'MDVR': ['Power', 'Recording', 'Camera', 'Network', 'GPS', 'Storage', 'Display', 'Installation', 'Configuration'],
+  'Fuel Sensor': ['Power', 'Sensor', 'Reading', 'Pasta', 'Calibration', 'Wiring', 'Network', 'Installation', 'Configuration'],
+  'Running Text': ['Power', 'Display', 'Controller', 'Content', 'Wiring', 'Network', 'Housing', 'Installation', 'Configuration']
+};
+/* Keterangan kecil di bawah pilihan Kategori issue, per jenis perangkat. */
+const ISSUE_HINT = {
+  'MDVR': {
+    'Power': 'MDVR mati, restart, tegangan drop',
+    'Recording': 'Tidak merekam, rekaman hilang',
+    'Camera': 'Kamera blank, gambar buram',
+    'Network': 'MDVR offline, SIM tidak terbaca',
+    'GPS': 'Antena GNSS, GPS tidak update, posisi loncat',
+    'Storage': 'HDD/SD error, storage tidak terbaca, Memory Fault',
+    'Display': 'Monitor blank, tampilan bermasalah',
+    'Installation': 'Kabel putus, konektor longgar',
+    'Configuration': 'Setting MDVR berubah, parameter tidak sesuai'
+  },
+  'Fuel Sensor': {
+    'Power': 'Masalah kelistrikan, sekering (fuse) putus, tegangan drop, jalur B+/ACC, atau relay bermasalah',
+    'Sensor': 'Modul/probe ultrasonic rusak, mati, atau tidak terdeteksi secara fisik',
+    'Reading': 'Pembacaan BBM tidak akurat, flat/stuck, lonjakan/drop palsu, atau nilai nol terus',
+    'Pasta': 'Pasta/gel silikon kering, berongga, lepas, atau perlu pelapisan ulang di permukaan tangki',
+    'Calibration': 'Perlu kalibrasi ulang volume tangki / tabel konversi liter karena selisih dengan isi aktual',
+    'Wiring': 'Kabel data/komunikasi (RS232/RS485/analog) putus, konektor longgar, korosi, atau terjepit',
+    'Network': 'Data BBM gagal terkirim ke server / GPS tracker offline (gangguan koneksi atau SIM)',
+    'Installation': 'Posisi sensor bergeser, bracket/perekat/epoxy lepas, atau penyesuaian titik pasang di tangki',
+    'Configuration': 'Setting parameter sensor, baud rate, port serial/analog pada tracker, atau mapping unit'
+  },
+  'Running Text': {
+    'Power': 'Unit mati total, PSU/adaptor (5V/12V) rusak atau drop, sekering putus, jalur B+/ACC bermasalah',
+    'Display': 'Panel LED mati sebagian, dead pixel, bergaris, redup, berkedip, atau warna belang',
+    'Controller': 'Modul controller card / mainboard rusak, hang, bootloop, atau gagal baca memori internal',
+    'Content': 'Teks koridor/rute salah ketik, layar kosong, animasi/font kacau, atau update teks trayek',
+    'Wiring': 'Kabel ribbon/flat antar panel longgar akibat getaran, soket konektor lepas, atau kabel komunikasi putus',
+    'Network': 'Gagal update konten jarak jauh, koneksi Wi-Fi/4G/LAN/server ke controller terputus',
+    'Housing': 'Boks casing penyok/retak, kemasukan air hujan (bocor), atau kaca/akrilik pelindung pecah/buram',
+    'Installation': 'Bracket/dudukan longgar, posisi tampilan miring, atau penyesuaian letak pemasangan',
+    'Configuration': 'Setting ukuran/resolusi matriks LED, brightness, jam/waktu (RTC), atau arah scan panel'
+  }
 };
 const DEF = {
   teknisi: [],
-  perangkat: ['MDVR', 'Fuel Sensor'], kategoriPerangkat: KAT_PERANGKAT,
+  perangkat: ['MDVR', 'Fuel Sensor', 'Running Text'], issue: KAT_PERANGKAT,
   kategori: ['Memory / SD Card', 'MDVR Offline', 'Video Loss', 'Kamera (tertutup / rusak / buram)',
     'Fuel / Sensor BBM tidak kirim data', 'Power / Main Power Failure', 'GNSS / Antena', 'Sinyal / SIM / Kuota',
     'Upgrade FMB125', 'Penyegelan / Standarisasi', 'Lainnya'],
   status: ['Selesai', 'Dalam Proses', 'Menunggu', 'Eskalasi'],
-  operator: ['AMI', 'JTT'],
-  armada: MASTER.map(u => ({ unit: u, operator: '' })), open: []
+  operator: ['Trans Jogja - AMI', 'Trans Jogja - JTT', 'Trans Pakuan', 'Trans Manado', 'Trans Banyumas'],
+  armada: MASTER.map(u => ({ unit: u, operator: MASTER_OP[u] || '' })), open: []
 };
 const STATUS_HINT = {
   'Selesai': 'Unit sudah normal dan pekerjaan tuntas.',
@@ -491,7 +533,7 @@ const S = {
   cfg: JSON.parse(JSON.stringify(DEF)), foto: [], tab: 'lapor', range: { key: 'today', from: '', to: '' },
   dash: null, dashAt: 0, dashErr: '', lanjutan: null, qCount: 0, shown: 60
 };
-const RANGES = [['today', 'Hari ini'], ['yesterday', 'Kemarin'], ['shift', 'Shift malam'], ['7d', '7 hari'], ['month', 'Bulan ini'], ['custom', 'Pilih tanggal']];
+const RANGES = [['today', 'Hari ini'], ['yesterday', 'Kemarin'], ['shift', 'Shift Malam'], ['7d', '7 hari'], ['month', 'Bulan ini'], ['custom', 'Pilih tanggal']];
 
 /* ======================= KONFIG DARI SERVER ======================= */
 async function loadConfig() {
@@ -502,9 +544,19 @@ async function loadConfig() {
   if (!getUrl() || !getToken()) return;
   try { const c = await api('config'); ls.set('cfgcache', JSON.stringify(c)); applyConfig(c); } catch (e) { if (e.code !== 'NETWORK') toast(e.message, 'err'); }
 }
+/* Nama operator baku; isi lama 'AMI' / 'JTT' dibaca sebagai Trans Jogja. Nilai tak dikenal jadi kosong. */
+function opNorm(v) {
+  const s = String(v || '').trim().toUpperCase();
+  const k = DEF.operator.find(o => o.toUpperCase() === s);
+  return k || (s === 'AMI' ? 'Trans Jogja - AMI' : s === 'JTT' ? 'Trans Jogja - JTT' : '');
+}
 function applyConfig(c) {
-  const arm = c.armada && c.armada.length ? c.armada : DEF.armada;
-  S.cfg = Object.assign({}, DEF, c, { armada: arm.map(a => ({ unit: normUnit(a.unit), operator: a.operator || '' })) });
+  /* Daftar operator, jenis perangkat dan kategori issue dipegang aplikasi ini (bukan server), dan unit bawaan yang belum
+     ada di Master_Armada tetap muncul. Jadi tampilan sudah benar walau Code.gs di server belum diperbarui. */
+  const server = (c.armada || []).map(a => ({ unit: normUnit(a.unit), operator: opNorm(a.operator) }));
+  const punya = {}; server.forEach(a => { punya[a.unit] = 1; });
+  const arm = server.concat(DEF.armada.filter(a => !punya[a.unit]));
+  S.cfg = Object.assign({}, DEF, c, { armada: arm, operator: DEF.operator, perangkat: DEF.perangkat, issue: DEF.issue });
   S.cfg.links = { sheet: c.sheetUrl, root: c.rootFolderUrl }; renderFormOptions(); renderHero();
 }
 function namaDikenal() {
@@ -533,16 +585,21 @@ function renderFormOptions() {
     '<label><input type="radio" name="status" value="' + esc(s) + '"' + (s === st ? ' checked' : '') + '><span class="s-' + sClass(s) + '">' + esc(s) + '</span></label>').join('');
   updateStatusHint(); unitCheck(); renderQuick();
 }
-function renderKategori() { // kategori = jenis perangkat yang dipilih
+function renderKategori(pilih) { // isi pilihan Kategori issue sesuai jenis perangkat yang dipilih
   const p = ($('input[name=perangkat]:checked') || {}).value || S.cfg.perangkat[0];
-  $('#fKategori').value = p;
+  const daftar = (S.cfg.issue || KAT_PERANGKAT)[p] || [];
+  const sel = $('#fKategori'), cur = pilih !== undefined ? pilih : sel.value;
+  sel.innerHTML = '<option value="">Pilih issue</option>' + daftar.map(k => '<option value="' + esc(k) + '">' + esc(k) + '</option>').join('');
+  sel.value = daftar.indexOf(cur) >= 0 ? cur : '';
+  issueHint();
 }
+function issueHint() { const p = ($('input[name=perangkat]:checked') || {}).value || ''; $('#issueHint').textContent = ((ISSUE_HINT[p] || {})[$('#fKategori').value]) || ''; }
 const QUICK = [
-  { k: /memory|sd ?card|sdcard/i, p: [['SD card rusak / bad sector', 'Ganti SD card'], ['SD card penuh / belum diformat', 'Format SD card'], ['SD card tidak terbaca (slot kotor / longgar)', 'Bersihkan slot, pasang ulang SD card']] },
-  { k: /offline/i, p: [['Sumber daya MDVR terputus', 'Cek kabel dan fuse, nyalakan ulang MDVR'], ['SIM / kuota / sinyal bermasalah', 'Cek SIM dan kuota, ganti SIM'], ['MDVR hang / firmware', 'Restart dan update firmware MDVR'], ['MDVR rusak', 'Ganti MDVR']] },
+  { k: /memory|sd ?card|sdcard|storage/i, p: [['SD card rusak / bad sector', 'Ganti SD card'], ['SD card penuh / belum diformat', 'Format SD card'], ['SD card tidak terbaca (slot kotor / longgar)', 'Bersihkan slot, pasang ulang SD card']] },
+  { k: /offline|network/i, p: [['Sumber daya MDVR terputus', 'Cek kabel dan fuse, nyalakan ulang MDVR'], ['SIM / kuota / sinyal bermasalah', 'Cek SIM dan kuota, ganti SIM'], ['MDVR hang / firmware', 'Restart dan update firmware MDVR'], ['MDVR rusak', 'Ganti MDVR']] },
   { k: /video ?loss/i, p: [['Kabel kamera longgar / putus', 'Ganti atau sambung kabel kamera'], ['Konektor kamera kotor / oksidasi', 'Bersihkan konektor, pasang ulang'], ['Kamera rusak', 'Ganti kamera']] },
-  { k: /kamera/i, p: [['Kamera tertutup / terhalang', 'Atur ulang posisi kamera'], ['Lensa buram / kotor', 'Bersihkan lensa'], ['Kamera rusak', 'Ganti kamera'], ['Kabel kamera bermasalah', 'Ganti kabel kamera']] },
-  { k: /fuel|bbm|sensor/i, p: [['Sensor fuel tidak kirim data (kabel / konektor)', 'Cek kabel dan konektor sensor fuel'], ['Sensor fuel rusak', 'Ganti sensor fuel'], ['Kalibrasi belum sesuai', 'Kalibrasi ulang sensor fuel'], ['Unit belum masuk pool', 'Jadwalkan ulang, tunggu unit masuk pool']] },
+  { k: /kamera|camera/i, p: [['Kamera tertutup / terhalang', 'Atur ulang posisi kamera'], ['Lensa buram / kotor', 'Bersihkan lensa'], ['Kamera rusak', 'Ganti kamera'], ['Kabel kamera bermasalah', 'Ganti kabel kamera']] },
+  { k: /fuel|bbm|sensor|tangki|jarak/i, p: [['Sensor fuel tidak kirim data (kabel / konektor)', 'Cek kabel dan konektor sensor fuel'], ['Sensor fuel rusak', 'Ganti sensor fuel'], ['Kalibrasi belum sesuai', 'Kalibrasi ulang sensor fuel'], ['Unit belum masuk pool', 'Jadwalkan ulang, tunggu unit masuk pool']] },
   { k: /power|daya/i, p: [['Fuse putus / bermasalah', 'Ganti fuse'], ['Kabel power longgar / putus', 'Rapikan atau ganti kabel power'], ['Tegangan aki rendah', 'Cek aki, laporkan ke bengkel']] },
   { k: /gnss|antena|gps/i, p: [['Antena GNSS longgar / rusak', 'Pasang ulang atau ganti antena GNSS'], ['Posisi antena terhalang', 'Pindahkan posisi antena']] },
   { k: /sinyal|sim|kuota/i, p: [['SIM tidak aktif / kuota habis', 'Isi kuota atau aktifkan SIM'], ['SIM rusak', 'Ganti SIM'], ['Antena seluler bermasalah', 'Cek antena, pasang ulang']] },
@@ -578,9 +635,15 @@ function updateStatusHint() { const v = ($('input[name=status]:checked') || {}).
 
 /* Kunci unit baku: huruf besar tanpa spasi. "AB 7334 BK-25" dan "AB7334BK-25" jadi sama. */
 function normUnit(v) { return String(v == null ? '' : v).replace(/\s+/g, '').toUpperCase(); }
+const PLAT_RE = /^([A-Z]{1,2})(\d{1,4})([A-Z]{1,3})$/;
+/* Plat = bagian berpola huruf-angka-huruf (AB7934AK), sisanya no. lambung: DB7301MK-TM-1-01 -> DB 7301 MK / TM-1-01. */
 function unitParts(u) {
-  const m = /^([A-Z]{1,2})(\d{1,4})([A-Z]{1,3})(?:-(\d+))?$/.exec(u);
-  return m ? { plat: m[1] + ' ' + m[2] + ' ' + m[3], lambung: m[4] || '' } : { plat: u, lambung: '' };
+  const t = String(u || '').split('-');
+  for (let i = 0; i < t.length; i++) {
+    const m = PLAT_RE.exec(t[i]);
+    if (m) return { plat: m[1] + ' ' + m[2] + ' ' + m[3], lambung: t.slice(0, i).concat(t.slice(i + 1)).filter(Boolean).join('-'), platKey: t[i] };
+  }
+  return { plat: u, lambung: '', platKey: '' };
 }
 /* Lengkapi input: plat saja -> tambah no lambung dari master (bila unik); no lambung saja -> cari unitnya. */
 function resolveUnit(raw) {
@@ -594,10 +657,10 @@ function resolveUnit(raw) {
     if (l.length === 1) return { unit: l[0].unit, found: l[0], note: '' };
     return { unit: u, found: null, note: l.length > 1 ? 'No. lambung ' + polos + ' dipakai lebih dari satu unit. Ketik plat atau pilih dari daftar.' : '' };
   }
-  const plat = u.replace(/-\d*$/, '');
-  const p = arm.filter(a => a.unit.replace(/-\d+$/, '') === plat);
-  if (p.length === 1 && !/-\d+$/.test(u)) return { unit: p[0].unit, found: p[0], note: '' };
-  if (p.length) return { unit: u, found: null, note: 'Plat ' + unitParts(plat).plat + ' di master berlambung ' + p.map(a => unitParts(a.unit).lambung).join(' / ') + '. Periksa lagi no. lambung.' };
+  const pk = u.split('-').find(t => PLAT_RE.test(t)) || '';
+  const p = pk ? arm.filter(a => unitParts(a.unit).platKey === pk) : [];
+  if (p.length === 1 && u === pk) return { unit: p[0].unit, found: p[0], note: '' };
+  if (p.length) return { unit: u, found: null, note: 'Plat ' + unitParts(pk).plat + ' di master berlambung ' + p.map(a => unitParts(a.unit).lambung || '-').join(' / ') + '. Periksa lagi no. lambung.' };
   return { unit: u, found: null, note: '' };
 }
 function unitCheck() {
@@ -619,16 +682,16 @@ function unitCheck() {
 }
 function bukaTerbuka() { return (S.dash && S.dash.open) || S.cfg.open || []; }
 function joInfo() {
-  const box = $('#joInfo'), u = resolveUnit($('#fUnit').value).unit, kat = $('#fKategori').value;
+  const box = $('#joInfo'), u = resolveUnit($('#fUnit').value).unit, kat = ($('input[name=perangkat]:checked') || {}).value || '';
   box.classList.add('hidden'); box.innerHTML = '';
   const items = u ? bukaTerbuka().filter(o => o.unit === u) : [];
   if (!items.length) { if ($('#fJo').dataset.auto === '1') { $('#fJo').value = ''; $('#fJo').dataset.auto = ''; } return; }
-  const same = items.find(o => o.kategori === kat) || null;
+  const same = items.find(o => o.perangkat === kat) || null;
   const o = same || items[0];
   if (same && same.jo && (!$('#fJo').value || $('#fJo').dataset.auto === '1')) { $('#fJo').value = same.jo; $('#fJo').dataset.auto = '1'; }
   box.innerHTML = same
-    ? 'Lanjutan pekerjaan yang masih terbuka: <b>' + esc(same.kategori) + '</b>' + (same.jo ? ' · <b>' + esc(joLabel(same.jo)) + '</b>' : ' · belum ada JO') + ' · ' + esc(same.status) + ' (update ' + esc(tglPendek(same.terakhir)) + ')'
-    : 'Unit ini punya pekerjaan terbuka lain: ' + items.map(i => '<b>' + esc(i.kategori) + '</b>' + (i.jo ? ' (' + esc(joLabel(i.jo)) + ')' : '')).join(', ') + '. Pilih jenis perangkat yang sama untuk melanjutkan.';
+    ? 'Lanjutan pekerjaan yang masih terbuka: <b>' + esc(same.perangkat) + (same.kategori ? ' · ' + esc(same.kategori) : '') + '</b>' + (same.jo ? ' · <b>' + esc(joLabel(same.jo)) + '</b>' : ' · belum ada JO') + ' · ' + esc(same.status) + ' (update ' + esc(tglPendek(same.terakhir)) + ')'
+    : 'Unit ini punya pekerjaan terbuka lain: ' + items.map(i => '<b>' + esc(i.perangkat) + '</b>' + (i.jo ? ' (' + esc(joLabel(i.jo)) + ')' : '')).join(', ') + '. Pilih jenis perangkat yang sama untuk melanjutkan.';
   box.classList.remove('hidden');
 }
 function sugRender() {
@@ -666,7 +729,7 @@ async function beriCap(dataUrl, m) {
   const fs = Math.max(14, Math.round(c.width * 0.026)), padd = Math.round(fs * 0.7), lh = Math.round(fs * 1.35);
   const p = m.tanggal.split('-');
   const l1 = m.unit + ' | ' + p[2] + '/' + p[1] + '/' + p[0] + ' ' + m.jam + ' WIB';
-  const l2 = (m.perangkat || m.kategori) + ' | ' + m.status + ' | ' + m.teknisi;
+  const l2 = (m.perangkat || '') + (m.kategori ? ' - ' + m.kategori : '') + ' | ' + m.status + ' | ' + m.teknisi;
   const bh = lh * 2 + padd * 1.4;
   x.fillStyle = 'rgba(0,0,0,.72)'; x.fillRect(0, c.height - bh, c.width, bh);
   x.textBaseline = 'top'; x.fillStyle = '#fff'; x.font = 'bold ' + fs + 'px sans-serif';
@@ -704,6 +767,7 @@ function validate(e) {
   if (!e.tanggal || !e.jam) return 'Isi tanggal dan jam.';
   if (e.unit.length < 3) return 'Isi unit armada.';
   if (!e.perangkat) return 'Pilih jenis perangkat.';
+  if (!e.kategori) return 'Pilih kategori issue.';
   if (e.tindakan.length < 3) return 'Isi penanganan teknisi.';
   if (!e.status) return 'Pilih status pekerjaan.';
   if (e.status === 'Selesai' && e.akar.length < 3) return 'Isi akar masalah untuk laporan Selesai.';
@@ -770,7 +834,7 @@ async function updateQueue() {
 async function showQueue() {
   let items = []; try { items = await idb.all(); } catch (e) {}
   if (!items.length) return;
-  $('#qList').innerHTML = items.map(it => '<div class="qrow"><span class="plat">' + esc(it.entry.unit) + '</span> ' + esc(it.entry.perangkat || it.entry.kategori) + (it.entry.jo ? ' · ' + esc(joLabel(it.entry.jo)) : '') +
+  $('#qList').innerHTML = items.map(it => '<div class="qrow"><span class="plat">' + esc(it.entry.unit) + '</span> ' + esc(it.entry.perangkat || '') + (it.entry.kategori ? ' · ' + esc(it.entry.kategori) : '') + (it.entry.jo ? ' · ' + esc(joLabel(it.entry.jo)) : '') +
     '<div class="hint">' + esc(tglPendek(it.entry.tanggal)) + ' ' + esc(it.entry.jam) + ' · ' + esc(it.entry.teknisi) + ' · ' + it.photos.length + ' foto' +
     (it.err ? '<br><b style="color:var(--esc)">Ditolak server: ' + esc(it.err) + '</b>' : '') + '</div>' +
     '<button class="btn danger sm" type="button" data-qdel="' + esc(it.id) + '" style="margin-top:6px">Hapus dari HP</button></div>').join('');
@@ -829,7 +893,7 @@ function renderRekap(loading) {
   box.innerHTML = (pre || '') + '<p class="hint" style="margin:0 0 8px">' + esc(per) + (loading ? ' · memuat…' : '') + '</p>' +
     '<div class="kpis"><div class="kpi"><b>' + st.total + '</b><span>Laporan</span></div><div class="kpi"><b>' + st.unitUnik + '</b><span>Unit</span></div>' +
     '<div class="kpi ok"><b>' + done + '</b><span>Selesai</span></div><div class="kpi wait"><b>' + (st.total - done) + '</b><span>Belum selesai</span></div></div>' +
-    (st.total ? '<div class="card"><h2>Per teknisi</h2>' + bars(st.byTeknisi) + '</div><div class="card"><h2>Per perangkat</h2>' + bars(st.byPerangkat || {}) + '</div>' : '') +
+    (st.total ? '<div class="card"><h2>Per teknisi</h2>' + bars(st.byTeknisi) + '</div><div class="card"><h2>Per perangkat</h2>' + bars(st.byPerangkat || {}) + '</div><div class="card"><h2>Per issue</h2>' + bars(st.byKategori || {}) + '</div>' : '') +
     '<div class="card"><h2>Teks rekap</h2><textarea class="recap" id="recapText" readonly></textarea>' +
     '<div class="btns" style="margin-top:10px"><button class="btn" type="button" data-act="copy">Salin teks</button>' +
     '<button class="btn ghost" type="button" data-act="tg"' + (S.cfg.telegram ? '' : ' disabled title="Telegram belum diatur"') + '>Kirim ke Telegram</button>' +
@@ -846,7 +910,7 @@ function renderTerbuka(loading) {
   box.innerHTML = (pre || '') + '<p class="hint" style="margin:0 0 10px">' + o.length + ' unit belum selesai. Yang paling lama tidak diperbarui ada di atas.</p>' +
     '<button class="btn ghost block" type="button" data-act="xlstindak" style="margin-bottom:12px">Ekspor ke Spreadsheet</button>' +
     o.map((it, i) => '<div class="item s-' + sClass(it.status) + '"><div class="h"><span><span class="plat">' + esc(it.unit) + '</span>' + (it.operator ? '<span class="op">' + esc(it.operator) + '</span>' : '') + (it.jo ? '<span class="jo">' + esc(joLabel(it.jo)) + '</span>' : '') +
-      '</span><span class="stamp ' + sClass(it.status) + '">' + esc(it.status) + '</span></div><div class="k">' + esc(it.perangkat || it.kategori) + '</div>' +
+      '</span><span class="stamp ' + sClass(it.status) + '">' + esc(it.status) + '</span></div><div class="k">' + esc(it.perangkat || '') + (it.kategori ? ' · ' + esc(it.kategori) : '') + '</div>' +
       (it.kendala ? '<p>Keluhan: ' + esc(it.kendala) + '</p>' : '') + (it.akar ? '<p class="akar">Akar Masalah: ' + esc(it.akar) + '</p>' : '') + '<p>Penanganan terakhir: ' + esc(it.tindakan) + '</p>' +
       '<div class="m">' + esc(it.teknisi) + ' · update ' + esc(tglPendek(it.terakhir)) + (it.umur ? ' (' + it.umur + ' hari lalu)' : ' (hari ini)') + ' · mulai ' + esc(tglPendek(it.mulai)) + '</div>' +
       '<div class="links"><button type="button" class="btn sm" data-lanjut="' + i + '">Tindak lanjut</button></div></div>').join('');
@@ -861,7 +925,7 @@ function renderRiwayat(loading) {
   const shown = rows.slice(0, S.shown);
   box.innerHTML = (pre || '') + '<p class="hint" style="margin:0 0 10px">' + rows.length + ' laporan</p><button class="btn ghost block" type="button" data-act="xlsriwayat" style="margin-bottom:12px">Ekspor ke Spreadsheet</button>' + shown.map(r =>
     '<div class="item s-' + sClass(r.status) + '"><div class="h"><span><span class="plat">' + esc(r.unit) + '</span>' + (r.operator ? '<span class="op">' + esc(r.operator) + '</span>' : '') + (r.jo ? '<span class="jo">' + esc(joLabel(r.jo)) + '</span>' : '') +
-    '</span><span class="stamp ' + sClass(r.status) + '">' + esc(r.status) + '</span></div><div class="k">' + esc(r.perangkat || r.kategori) + '</div>' +
+    '</span><span class="stamp ' + sClass(r.status) + '">' + esc(r.status) + '</span></div><div class="k">' + esc(r.perangkat || '') + (r.kategori ? ' · ' + esc(r.kategori) : '') + '</div>' +
     (r.kendala ? '<p>Keluhan: ' + esc(r.kendala) + '</p>' : '') + (r.akar ? '<p class="akar">Akar Masalah: ' + esc(r.akar) + '</p>' : '') + '<p>Penanganan: ' + esc(r.tindakan) + '</p>' +
     (r.segel ? '<p>No. segel: ' + esc(r.segel) + '</p>' : '') + (r.catatan ? '<p>Catatan: ' + esc(r.catatan) + '</p>' : '') +
     '<div class="m">' + esc(r.teknisi) + ' · ' + esc(tglPendek(r.tanggal)) + ' ' + esc(r.jam) + ' WIB</div>' +
@@ -878,7 +942,7 @@ function copyText(t) {
 const csvCell = v => { let s = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
 function unduhCsv() {
   const d = S.dash; if (!d || !d.rows.length) { toast('Tidak ada data untuk diunduh.', 'err'); return; }
-  const cols = [['Tanggal', 'tanggal'], ['Jam', 'jam'], ['Teknisi', 'teknisi'], ['Operator', 'operator'], ['Unit', 'unit'], ['No. JO', 'jo'], ['Perangkat', 'perangkat'], ['Keluhan', 'kendala'], ['Akar Masalah', 'akar'],
+  const cols = [['Tanggal', 'tanggal'], ['Jam', 'jam'], ['Teknisi', 'teknisi'], ['Operator', 'operator'], ['Unit', 'unit'], ['No. JO', 'jo'], ['Perangkat', 'perangkat'], ['Issue', 'kategori'], ['Keluhan', 'kendala'], ['Akar Masalah', 'akar'],
     ['Penanganan', 'tindakan'], ['Status', 'status'], ['No. Segel', 'segel'], ['Catatan', 'catatan'], ['Foto', 'foto']];
   const lines = [cols.map(c => c[0]).join(',')];
   d.rows.forEach(r => lines.push(cols.map(c => csvCell(c[1] === 'foto' ? r.foto.join(' ') : r[c[1]])).join(',')));
@@ -891,8 +955,8 @@ function cetak() {
   const d = S.dash; if (!d) return;
   const per = d.label ? d.label : d.from === d.to ? tglPanjang(d.from) : tglPendek(d.from) + ' sampai ' + tglPendek(d.to), st = d.stats;
   $('#printArea').innerHTML = '<h1>Daily Activity Teknisi - Trans Jogja</h1><p>' + esc(per) + ' · ' + st.total + ' laporan, ' + st.unitUnik + ' unit, ' + (st.byStatus['Selesai'] || 0) + ' selesai</p>' +
-    '<table><thead><tr><th>Tanggal</th><th>Jam</th><th>Unit</th><th>No. JO</th><th>Perangkat</th><th>Keluhan / akar masalah / penanganan</th><th>Status</th><th>Teknisi</th></tr></thead><tbody>' +
-    d.rows.map(r => '<tr><td>' + esc(tglPendek(r.tanggal)) + '</td><td>' + esc(r.jam) + '</td><td>' + esc(r.unit) + '</td><td>' + esc(r.jo) + '</td><td>' + esc(r.perangkat || '') + '</td><td>' +
+    '<table><thead><tr><th>Tanggal</th><th>Jam</th><th>Unit</th><th>No. JO</th><th>Perangkat / Issue</th><th>Keluhan / akar masalah / penanganan</th><th>Status</th><th>Teknisi</th></tr></thead><tbody>' +
+    d.rows.map(r => '<tr><td>' + esc(tglPendek(r.tanggal)) + '</td><td>' + esc(r.jam) + '</td><td>' + esc(r.unit) + '</td><td>' + esc(r.jo) + '</td><td>' + esc(r.perangkat || '') + (r.kategori ? '<br>' + esc(r.kategori) : '') + '</td><td>' +
       (r.kendala ? 'Keluhan: ' + esc(r.kendala) + '<br>' : '') + (r.akar ? 'Akar Masalah: ' + esc(r.akar) + '<br>' : '') + 'Penanganan: ' + esc(r.tindakan) + '</td><td>' + esc(r.status) + '</td><td>' + esc(r.teknisi) + '</td></tr>').join('') + '</tbody></table>';
   window.print();
 }
@@ -939,7 +1003,7 @@ function lanjutan(i) {
   const it = S.dash.open[i]; if (!it) return;
   setTab('lapor');
   $('#fUnit').value = it.unit; $('#fOperator').value = it.operator || ''; $('#fOperator').dataset.auto = '';
-  { const pv = it.perangkat || it.kategori, rp = $$('input[name=perangkat]').find(r => r.value === pv); if (rp) { rp.checked = true; renderKategori(); } }
+  { const pv = it.perangkat || it.kategori, rp = $$('input[name=perangkat]').find(r => r.value === pv); if (rp) { rp.checked = true; renderKategori(it.kategori || ''); } }
   $('#fJo').value = it.jo || ''; $('#fJo').dataset.auto = ''; unitCheck();
   $('#fKendala').value = it.kendala || ''; $('#fAkar').value = it.akar || ''; $('#fTindakan').value = ''; $$('input[name=status]').forEach(r => { r.checked = false; }); updateStatusHint();
   S.lanjutan = it; const n = $('#editNote');
@@ -959,7 +1023,8 @@ function bind() {
     const s = ev.target.closest('[data-sebab]');
     if (s) { tambahTeks('fAkar', s.dataset.sebab); if (!$('#fTindakan').value.trim()) tambahTeks('fTindakan', s.dataset.aksi); }
   });
-  $('#fPerangkat').addEventListener('change', () => { const p = ($('input[name=perangkat]:checked') || {}).value; if (p) ls.set('perangkat', p); renderKategori(); renderQuick(); joInfo(); });
+  $('#fPerangkat').addEventListener('change', () => { const p = ($('input[name=perangkat]:checked') || {}).value; if (p) ls.set('perangkat', p); renderKategori(''); renderQuick(); joInfo(); });
+  $('#fKategori').addEventListener('change', issueHint);
   $('#fUnit').addEventListener('input', () => { unitCheck(); sugRender(); });
   $('#fUnit').addEventListener('focus', sugRender);
   $('#fUnit').addEventListener('keydown', ev => { if (ev.key === 'Escape') sugHide(); if (ev.key === 'Enter' && !$('#unitSug').classList.contains('hidden')) { const b = $('#unitSug button'); if (b) { ev.preventDefault(); pilihUnit(b.dataset.unit); } } });
