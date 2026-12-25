@@ -129,6 +129,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--brand);background:var
 .btn.block{width:100%} .btn.sm{min-height:38px;padding:0 12px;font-size:13.5px}
 .btn.danger{border-color:var(--esc);color:var(--esc);background:transparent} .btn.danger:hover{background:var(--esc-s)}
 .item .links{align-items:center} .item .links .btn.danger{margin-left:auto}
+.lanjut{background:var(--ok-s);color:var(--ok);border-radius:8px;padding:6px 10px;font-weight:600} .lanjut.blm{background:var(--run-s);color:var(--run)} .stamp.lama{opacity:.55;text-decoration:line-through}
 .hps{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:14px;overflow-wrap:anywhere} .hps p{margin:4px 0 0}
 @media (prefers-color-scheme:dark){.btn:not(.ghost):not(.danger):not(.go){color:#1b1208}}
 .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -906,8 +907,8 @@ function renderRekap(loading) {
   if (pre && !S.dash) { box.innerHTML = pre; return; }
   const d = S.dash, st = d.stats, done = st.byStatus['Selesai'] || 0;
   const per = d.label ? d.label : d.from === d.to ? tglPanjang(d.from) : tglPendek(d.from) + ' sampai ' + tglPendek(d.to);
-  box.innerHTML = (pre || '') + '<p class="hint" style="margin:0 0 8px">' + esc(per) + (loading ? ' · memuat…' : '') + '</p>' +
-    '<div class="kpis"><div class="kpi"><b>' + st.total + '</b><span>Laporan</span></div><div class="kpi"><b>' + st.unitUnik + '</b><span>Unit</span></div>' +
+  box.innerHTML = (pre || '') + '<p class="hint" style="margin:0 0 8px">' + esc(per) + (st.laporan > st.total ? ' · ' + st.laporan + ' laporan masuk, tindak lanjut digabung' : '') + (loading ? ' · memuat…' : '') + '</p>' +
+    '<div class="kpis"><div class="kpi"><b>' + st.total + '</b><span>Pekerjaan</span></div><div class="kpi"><b>' + st.unitUnik + '</b><span>Unit</span></div>' +
     '<div class="kpi ok"><b>' + done + '</b><span>Selesai</span></div><div class="kpi wait"><b>' + (st.total - done) + '</b><span>Belum selesai</span></div></div>' +
     (st.total ? '<div class="card"><h2>Per teknisi</h2>' + bars(st.byTeknisi) + '</div><div class="card"><h2>Per perangkat</h2>' + bars(st.byPerangkat || {}) + '</div><div class="card"><h2>Per issue</h2>' + bars(st.byKategori || {}) + '</div>' : '') +
     '<div class="card"><h2>Teks rekap</h2><textarea class="recap" id="recapText" readonly></textarea>' +
@@ -940,14 +941,19 @@ function renderRiwayat(loading) {
   if (!rows.length) { box.innerHTML = (pre || '') + '<div class="empty">Belum ada laporan pada periode ini.</div>'; return; }
   const shown = rows.slice(0, S.shown);
   box.innerHTML = (pre || '') + '<p class="hint" style="margin:0 0 10px">' + rows.length + ' laporan</p><button class="btn ghost block" type="button" data-act="xlsriwayat" style="margin-bottom:12px">Ekspor ke Spreadsheet</button>' + shown.map(r =>
-    '<div class="item s-' + sClass(r.status) + '"><div class="h"><span><span class="plat">' + esc(r.unit) + '</span>' + (r.operator ? '<span class="op">' + esc(r.operator) + '</span>' : '') + (r.jo ? '<span class="jo">' + esc(joLabel(r.jo)) + '</span>' : '') +
-    '</span><span class="stamp ' + sClass(r.status) + '">' + esc(r.status) + '</span></div><div class="k">' + esc(r.perangkat || '') + (r.kategori ? ' · ' + esc(r.kategori) : '') + '</div>' +
+    '<div class="item s-' + sClass((r.lanjut || r).status) + '"><div class="h"><span><span class="plat">' + esc(r.unit) + '</span>' + (r.operator ? '<span class="op">' + esc(r.operator) + '</span>' : '') + (r.jo ? '<span class="jo">' + esc(joLabel(r.jo)) + '</span>' : '') +
+    '</span><span class="stamp ' + sClass(r.status) + (r.lanjut ? ' lama' : '') + '">' + esc(r.status) + '</span></div><div class="k">' + esc(r.perangkat || '') + (r.kategori ? ' · ' + esc(r.kategori) : '') + '</div>' +
     (r.kendala ? '<p>Keluhan: ' + esc(r.kendala) + '</p>' : '') + (r.akar ? '<p class="akar">Akar Masalah: ' + esc(r.akar) + '</p>' : '') + '<p>Penanganan: ' + esc(r.tindakan) + '</p>' +
-    (r.segel ? '<p>No. segel: ' + esc(r.segel) + '</p>' : '') + (r.catatan ? '<p>Catatan: ' + esc(r.catatan) + '</p>' : '') +
+    (r.segel ? '<p>No. segel: ' + esc(r.segel) + '</p>' : '') + (r.catatan ? '<p>Catatan: ' + esc(r.catatan) + '</p>' : '') + barisLanjut(r) +
     '<div class="m">' + esc(r.teknisi) + ' · ' + esc(tglPendek(r.tanggal)) + ' ' + esc(r.jam) + ' WIB</div>' +
     (r.foto.length || S.cfg.bisaHapus ? '<div class="links">' + r.foto.map((u, i) => safeUrl(u) ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">Foto ' + (i + 1) + '</a>' : '').join('') + tombolHapus(r.id) + '</div>' : '') + '</div>').join('') +
     (rows.length > shown.length ? '<button class="btn ghost block" type="button" data-more>Tampilkan lebih banyak</button>' : '');
 }
+
+/* ======================= TINDAK LANJUT DI RIWAYAT ======================= */
+/* r.lanjut diisi server: laporan ini sudah dilanjutkan oleh laporan lain untuk unit dan perangkat yang sama. */
+const statusTeks = r => r.status + (r.lanjut ? (r.lanjut.status === 'Selesai' ? ' (sudah Selesai)' : ' (dilanjutkan: ' + r.lanjut.status + ')') : '');
+const barisLanjut = r => r.lanjut ? '<p class="lanjut' + (r.lanjut.status === 'Selesai' ? '' : ' blm') + '">' + (r.lanjut.status === 'Selesai' ? 'Sudah selesai' : 'Dilanjutkan: ' + esc(r.lanjut.status)) + ' · ' + esc(r.lanjut.teknisi) + ', ' + esc(tglPendek(r.lanjut.tanggal)) + ' ' + esc(r.lanjut.jam) + ' WIB</p>' : '';
 
 /* ======================= HAPUS LAPORAN ======================= */
 /* Tombol hanya tampil bila Code.gs di server sudah mendukung hapus (config.bisaHapus). */
@@ -989,7 +995,7 @@ function unduhCsv() {
   const cols = [['Tanggal', 'tanggal'], ['Jam', 'jam'], ['Teknisi', 'teknisi'], ['Operator', 'operator'], ['Unit', 'unit'], ['No. JO', 'jo'], ['Perangkat', 'perangkat'], ['Issue', 'kategori'], ['Keluhan', 'kendala'], ['Akar Masalah', 'akar'],
     ['Penanganan', 'tindakan'], ['Status', 'status'], ['No. Segel', 'segel'], ['Catatan', 'catatan'], ['Foto', 'foto']];
   const lines = [cols.map(c => c[0]).join(',')];
-  d.rows.forEach(r => lines.push(cols.map(c => csvCell(c[1] === 'foto' ? r.foto.join(' ') : r[c[1]])).join(',')));
+  d.rows.forEach(r => lines.push(cols.map(c => csvCell(c[1] === 'foto' ? r.foto.join(' ') : c[1] === 'status' ? statusTeks(r) : r[c[1]])).join(',')));
   const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
   a.download = 'daily-activity_' + d.from + (d.to !== d.from ? '_sd_' + d.to : '') + '.csv';
@@ -998,10 +1004,10 @@ function unduhCsv() {
 function cetak() {
   const d = S.dash; if (!d) return;
   const per = d.label ? d.label : d.from === d.to ? tglPanjang(d.from) : tglPendek(d.from) + ' sampai ' + tglPendek(d.to), st = d.stats;
-  $('#printArea').innerHTML = '<h1>Daily Activity Teknisi - Trans Jogja</h1><p>' + esc(per) + ' · ' + st.total + ' laporan, ' + st.unitUnik + ' unit, ' + (st.byStatus['Selesai'] || 0) + ' selesai</p>' +
+  $('#printArea').innerHTML = '<h1>Daily Activity Teknisi - Trans Jogja</h1><p>' + esc(per) + ' · ' + st.total + ' pekerjaan, ' + st.unitUnik + ' unit, ' + (st.byStatus['Selesai'] || 0) + ' selesai</p>' +
     '<table><thead><tr><th>Tanggal</th><th>Jam</th><th>Unit</th><th>No. JO</th><th>Perangkat / Issue</th><th>Keluhan / akar masalah / penanganan</th><th>Status</th><th>Teknisi</th></tr></thead><tbody>' +
     d.rows.map(r => '<tr><td>' + esc(tglPendek(r.tanggal)) + '</td><td>' + esc(r.jam) + '</td><td>' + esc(r.unit) + '</td><td>' + esc(r.jo) + '</td><td>' + esc(r.perangkat || '') + (r.kategori ? '<br>' + esc(r.kategori) : '') + '</td><td>' +
-      (r.kendala ? 'Keluhan: ' + esc(r.kendala) + '<br>' : '') + (r.akar ? 'Akar Masalah: ' + esc(r.akar) + '<br>' : '') + 'Penanganan: ' + esc(r.tindakan) + '</td><td>' + esc(r.status) + '</td><td>' + esc(r.teknisi) + '</td></tr>').join('') + '</tbody></table>';
+      (r.kendala ? 'Keluhan: ' + esc(r.kendala) + '<br>' : '') + (r.akar ? 'Akar Masalah: ' + esc(r.akar) + '<br>' : '') + 'Penanganan: ' + esc(r.tindakan) + '</td><td>' + esc(statusTeks(r)) + '</td><td>' + esc(r.teknisi) + '</td></tr>').join('') + '</tbody></table>';
   window.print();
 }
 async function ekspor(btn, tipe) {
