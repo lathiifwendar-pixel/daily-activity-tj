@@ -791,7 +791,7 @@ function readForm() {
   return {
     tanggal: $('#fTanggal').value, jam: $('#fJam').value, teknisi: rapikanNama($('#fTeknisi').value),
     unit: resolveUnit($('#fUnit').value).unit, jo: $('#fJo').value.replace(/\s+/g, ' ').trim().toUpperCase(), operator: $('#fOperator').value, perangkat: ($('input[name=perangkat]:checked') || {}).value || '', kategori: $('#fKategori').value,
-    kendala: $('#fKendala').value.trim(), akar: $('#fAkar').value.trim(), tindakan: $('#fTindakan').value.trim(),
+    kendala: betulkan($('#fKendala').value.trim()), akar: betulkan($('#fAkar').value.trim()), tindakan: betulkan($('#fTindakan').value.trim()),
     status: ($('input[name=status]:checked') || {}).value || '', segel: $('#fSegel').value.trim(), catatan: $('#fCatatan').value.trim()
   };
 }
@@ -1061,7 +1061,14 @@ const poolUnit = r => { const k = kodeBus(r.unit); return k ? (k[0] === 'J' ? 'J
 /* Huruf bawaan PDF hanya mengenal aksara Latin: tanda kutip miring dan sejenisnya diganti, emoji dibuang. */
 const latin = s => String(s == null ? '' : s).replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/[\u2013\u2014\u2192]/g, '-').replace(/\u2026/g, '...')
   .replace(/[^\x20-\x7E\xA0-\xFF\n]/g, '').replace(/[ \t]+/g, ' ').trim();
-const kapital = s => { s = latin(s); return s ? s[0].toUpperCase() + s.slice(1) : ''; };
+/* Salah ketik yang sering muncul di laporan teknisi. Hanya kata utuh yang diganti. Tambah pasangan baru di sini bila perlu. */
+const EJAAN = { untrasonic: 'ultrasonic', untrasonik: 'ultrasonic', ultrasonik: 'ultrasonic', ultrasonc: 'ultrasonic', ultrasoni: 'ultrasonic', psang: 'pasang', pasng: 'pasang', gps: 'GPS', gpa: 'GPS', gnss: 'GNSS', km: 'KM', mdvr: 'MDVR', ngi: 'NGI',
+  stuk: 'stuck', stuckk: 'stuck', dasboard: 'dashboard', dasboar: 'dashboard', dasbord: 'dashboard', tanki: 'tangki', sinya: 'sinyal', aidit: 'audit', tidal: 'tidak', ikit: 'ikut', terdetec: 'terdeteksi', instalation: 'instalasi',
+  setingan: 'settingan', setingannya: 'settingannya', diluar: 'di luar', reposisioning: 'reposisi' };
+const betulkan = s => String(s == null ? '' : s).replace(/[A-Za-z]+/g, w => { const b = EJAAN.hasOwnProperty(w.toLowerCase()) ? EJAAN[w.toLowerCase()] : ''; return !b ? w : /^[A-Z][a-z]/.test(w) ? b[0].toUpperCase() + b.slice(1) : b; })
+  .replace(/\bain[\s-]*3\b/gi, 'AIN 3').replace(/\bsd card\b/gi, 'SD card');
+const hurufKecil = s => /^[A-Z][a-z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s;
+const kapital = s => { s = betulkan(latin(s)); return s ? s[0].toUpperCase() + s.slice(1) : ''; };
 const waktuR = r => r.tanggal + ' ' + (r.jam || '00:00');
 const tglKecil = iso => { const p = iso.split('-').map(Number); return p[2] + ' ' + BLN[p[1] - 1]; };
 /* Sama dengan pekerjaan_ di server: laporan belum selesai yang sudah dilanjutkan tidak dihitung lagi. */
@@ -1095,7 +1102,7 @@ function susunLaporan(d, jenis, lama) {
     if (L.length) { sblm = { n: L.length, by: {} }; DEF.status.forEach(s => { sblm.by[s] = L.filter(r => r.status === s).length; }); }
   }
   const I = [], open = d.open || [], esk = open.filter(o => o.status === 'Eskalasi'), tua = open.filter(o => o.status !== 'Eskalasi' && beda(o.mulai, d.today) >= 3);
-  if (esk.length) I.push(['bad', esk.length + ' pekerjaan perlu keputusan', esk.slice(0, 5).map(o => sebutUnit(o.unit) + ' (' + (latin(o.akar || o.kendala) || o.perangkat).toLowerCase().slice(0, 60) + ')').join(', ') + (esk.length > 5 ? ', dan ' + (esk.length - 5) + ' lainnya' : '') + '. Tidak bisa selesai di teknisi, jadi perlu jawaban dari pihak terkait.']);
+  if (esk.length) I.push(['bad', esk.length + ' pekerjaan perlu keputusan', esk.slice(0, 5).map(o => sebutUnit(o.unit) + ' (' + hurufKecil(kapital(o.akar || o.kendala) || o.perangkat).slice(0, 60) + ')').join(', ') + (esk.length > 5 ? ', dan ' + (esk.length - 5) + ' lainnya' : '') + '. Tidak bisa selesai di teknisi, jadi perlu jawaban dari pihak terkait.']);
   if (tua.length) I.push(['warn', tua.length + ' pekerjaan belum selesai 3 hari atau lebih', daftarU(tua.slice().sort((a, b) => a.mulai < b.mulai ? -1 : 1).map(o => sebutUnit(o.unit) + ' (' + beda(o.mulai, d.today) + ' hari)'), 8) + '. Tentukan siapa yang melanjutkan dan kapan.']);
   // unit yang diperbaiki lagi: ada pekerjaan Selesai sebelumnya untuk unit dan perangkat yang sama dalam 14 hari. Audit rutin tidak dihitung.
   const rutin = r => /\baudit\b/i.test((r.kendala || '') + ' ' + (r.akar || '')), semua = (lama || []).concat(d.rows).filter(r => !rutin(r)), ul = {};
@@ -1288,14 +1295,14 @@ function teksJo(L, d) {
     X.forEach((x, i) => {
       const r = x.r, m = [bersihJo(r.kendala), bersihJo(r.akar)].filter(String);
       O.push('', (i + 1) + '. Nopol : ' + nopolJo(r), '   Pool : ' + poolUnit(r)); if (r.perangkat === 'Running Text') O.push('   Perangkat : Running Text');
-      O.push('   Kendala : ' + (m[0] || '-') + (m[1] && m[1].toLowerCase() !== m[0].toLowerCase() ? ' (' + m[1].toLowerCase() + ')' : ''),
+      O.push('   Kendala : ' + (m[0] || '-') + (m[1] && m[1].toLowerCase() !== m[0].toLowerCase() ? ' (' + hurufKecil(m[1]) + ')' : ''),
         '   Tindakan : ' + (bersihJo(r.tindakan) || '-'), '   Status : ' + r.status);
     });
   });
   O.push('', 'Mohon diinfokan nomor JO-nya apabila sudah dibuat, agar dapat kami assign di VTS dan ditutup oleh teknisi.', '', 'Terima kasih.');
   return O.join('\n');
 }
-const bersihJo = s => { s = String(s || '').replace(/\s+/g, ' ').trim().replace(/[.\s]+$/, ''); return s ? s[0].toUpperCase() + s.slice(1) : ''; };
+const bersihJo = s => { s = betulkan(s).replace(/\s+/g, ' ').trim().replace(/[.\s]+$/, ''); return s ? s[0].toUpperCase() + s.slice(1) : ''; };
 function bukaJo() {
   const d = S.dash; if (!d || !d.rows.length) { toast('Belum ada laporan pada periode ini.', 'err'); return; }
   JOL = susunJo(d.rows);
