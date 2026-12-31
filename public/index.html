@@ -202,6 +202,11 @@ nav.bar button[aria-current=page]::before{content:"";position:absolute;top:0;lef
 .modal .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
 .qrow{border-top:1px solid var(--line);padding:10px 0;font-size:14px}
 
+.joh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 4px}
+.jor{display:flex;align-items:flex-start;gap:12px;padding:10px 2px;border-top:1px solid var(--line);cursor:pointer;min-height:48px}
+.jor input{flex:none;width:22px;height:22px;margin:1px 0 0;accent-color:var(--pri)}
+.jor span{min-width:0;overflow-wrap:anywhere}.jor small{display:block;color:var(--muted);font-size:12.5px}
+.jor em{display:inline-block;margin-left:8px;padding:0 8px;border-radius:99px;background:var(--pri-s);color:var(--pri);font-style:normal;font-size:12px;font-weight:700}
 #printArea{display:none}
 @media print{
   body>*:not(#printArea){display:none!important}
@@ -358,6 +363,17 @@ nav.bar button[aria-current=page]::before{content:"";position:absolute;top:0;lef
   <div id="qList"></div>
   <div class="acts"><button class="btn ghost" type="button" data-close>Tutup</button>
     <button class="btn" type="button" id="qRetry">Kirim sekarang</button></div>
+</div></div>
+
+<div class="modal hidden" id="mJo"><div role="dialog" aria-modal="true" aria-labelledby="mJoT">
+  <h3 id="mJoT">Pengajuan JO ke CS</h3>
+  <p class="desc" id="joPer"></p>
+  <div id="joList"></div>
+  <div class="field" style="margin-top:14px"><label for="joText">Pesan untuk CS <em id="joN"></em></label><textarea class="recap" id="joText"></textarea></div>
+  <p class="hint">Khusus Trans Jogja (AMI dan JTT): nopol Fuel Sensor ditulis dengan spasi, MDVR dan Running Text tanpa spasi. Unit yang sudah disalin ditandai di perangkat ini supaya tidak diajukan dua kali.</p>
+  <div class="acts"><button class="btn ghost" type="button" data-close>Tutup</button>
+    <button class="btn ghost" type="button" id="btnBagi">Bagikan</button>
+    <button class="btn" type="button" id="btnSalinJo">Salin pesan</button></div>
 </div></div>
 
 <div class="modal hidden" id="mHapus"><div role="dialog" aria-modal="true" aria-labelledby="mHpT">
@@ -910,11 +926,12 @@ function renderRekap(loading) {
   box.innerHTML = (pre || '') + '<p class="hint" style="margin:0 0 8px">' + esc(per) + (st.laporan > st.total ? ' · ' + st.laporan + ' laporan masuk, tindak lanjut digabung' : '') + (loading ? ' · memuat…' : '') + '</p>' +
     '<div class="kpis"><div class="kpi"><b>' + st.total + '</b><span>Pekerjaan</span></div><div class="kpi"><b>' + st.unitUnik + '</b><span>Unit</span></div>' +
     '<div class="kpi ok"><b>' + done + '</b><span>Selesai</span></div><div class="kpi wait"><b>' + (st.total - done) + '</b><span>Belum selesai</span></div></div>' +
+    (st.total ? '<button class="btn block" type="button" data-act="pdf" style="margin-bottom:12px">Unduh laporan PDF</button><button class="btn ghost block" type="button" data-act="jo" style="margin-bottom:12px">Pengajuan JO ke CS</button>' : '') +
     (st.total ? '<div class="card"><h2>Per teknisi</h2>' + bars(st.byTeknisi) + '</div><div class="card"><h2>Per perangkat</h2>' + bars(st.byPerangkat || {}) + '</div><div class="card"><h2>Per issue</h2>' + bars(st.byKategori || {}) + '</div>' : '') +
     '<div class="card"><h2>Teks rekap</h2><textarea class="recap" id="recapText" readonly></textarea>' +
     '<div class="btns" style="margin-top:10px"><button class="btn" type="button" data-act="copy">Salin teks</button>' +
     '<button class="btn ghost" type="button" data-act="tg"' + (S.cfg.telegram ? '' : ' disabled title="Telegram belum diatur"') + '>Kirim ke Telegram</button>' +
-    '<button class="btn ghost" type="button" data-act="xlsrekap">Ekspor ke Spreadsheet</button><button class="btn ghost" type="button" data-act="csv">Unduh CSV</button><button class="btn ghost" type="button" data-act="print">Cetak / PDF</button></div>' +
+    '<button class="btn ghost" type="button" data-act="xlsrekap">Ekspor ke Spreadsheet</button><button class="btn ghost" type="button" data-act="csv">Unduh CSV</button><button class="btn ghost" type="button" data-act="print">Cetak</button></div>' +
     '<p class="hint" style="margin-top:10px">' + (safeUrl(d.sheetUrl) ? '<a class="link" href="' + esc(d.sheetUrl) + '" target="_blank" rel="noopener noreferrer">Buka Google Sheet</a>' : '') +
     (safeUrl(d.folderUrl) ? ' &nbsp; <a class="link" href="' + esc(d.folderUrl) + '" target="_blank" rel="noopener noreferrer">Buka folder foto</a>' : '') + '</p></div>';
   $('#recapText').value = d.text;
@@ -1010,6 +1027,315 @@ function cetak() {
       (r.kendala ? 'Keluhan: ' + esc(r.kendala) + '<br>' : '') + (r.akar ? 'Akar Masalah: ' + esc(r.akar) + '<br>' : '') + 'Penanganan: ' + esc(r.tindakan) + '</td><td>' + esc(statusTeks(r)) + '</td><td>' + esc(r.teknisi) + '</td></tr>').join('') + '</tbody></table>';
   window.print();
 }
+/* ======================= LAPORAN PDF ======================= */
+/* Pustaka PDF baru diunduh saat tombol ditekan, jadi aplikasi tetap ringan untuk teknisi. Sidik jari (integrity) memastikan
+   file yang dimuat tidak berubah. Bila tidak bisa dimuat, kembali ke cetak biasa. */
+const PDF_LIB = [
+  ['jspdf@2.5.2/dist/jspdf.umd.min.js', 'sha384-en/ztfPSRkGfME4KIm05joYXynqzUgbsG5nMrj/xEFAHXkeZfO3yMK8QQ+mP7p1/'],
+  ['jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js', 'sha384-Xl/CUCfJbzsngMp0CFxkmF0VW/8C160IsGujqeQlIhaGxKz2+JsIGORFqtCPeldF']
+];
+const muatSkrip = (src, sri) => new Promise((ok, no) => {
+  const s = document.createElement('script'); s.src = src; s.integrity = sri; s.crossOrigin = 'anonymous';
+  s.onload = ok; s.onerror = () => { s.remove(); no(new Error('pustaka')); }; document.head.appendChild(s);
+});
+const pdfAda = {};
+async function muatPdf() {
+  for (const l of PDF_LIB) {
+    if (pdfAda[l[0]]) continue;
+    try { await muatSkrip('https://cdn.jsdelivr.net/npm/' + l[0], l[1]); }
+    catch (e) { await muatSkrip('https://unpkg.com/' + l[0], l[1]); }
+    pdfAda[l[0]] = 1;
+  }
+}
+const ST_WARNA = { 'Selesai': '#24864f', 'Dalam Proses': '#2563eb', 'Menunggu': '#eab308', 'Eskalasi': '#c9281d' };
+const ST_TEKS = { 'Selesai': '#1b7a43', 'Dalam Proses': '#1d4fc4', 'Menunggu': '#8a5a00', 'Eskalasi': '#b3261e' };
+const ST_ARTI = { 'Eskalasi': 'perlu keputusan atau bantuan pihak lain', 'Menunggu': 'menunggu unit, sparepart, atau izin', 'Dalam Proses': 'dilanjutkan teknisi' };
+/* Kode bus Trans Jogja: A = AMI, J = JTT, diikuti nomor lambung (aturan yang sama dengan Fuel Sensor Monitoring). */
+function kodeBus(u) {
+  const m = /^AB\d{4}[AB]K-(\d{1,3})$/.exec(u || ''), k = m ? +m[1] : 0;
+  return k && k < 129 ? (k < 42 || (k > 69 && k < 74) || k > 113 ? 'J' : 'A') + k : '';
+}
+const platUnit = u => { const m = /^([A-Z]{1,2})(\d{1,4})([A-Z]{1,3})-(.+)$/.exec(u || ''); return m ? m[1] + ' ' + m[2] + ' ' + m[3] + '-' + m[4] : String(u || ''); };
+const sebutUnit = u => kodeBus(u) || platUnit(u);
+const poolUnit = r => { const k = kodeBus(r.unit); return k ? (k[0] === 'J' ? 'JTT' : 'AMI') : (r.operator || 'Belum diisi').replace('Trans Jogja - ', ''); };
+/* Huruf bawaan PDF hanya mengenal aksara Latin: tanda kutip miring dan sejenisnya diganti, emoji dibuang. */
+const latin = s => String(s == null ? '' : s).replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/[\u2013\u2014\u2192]/g, '-').replace(/\u2026/g, '...')
+  .replace(/[^\x20-\x7E\xA0-\xFF\n]/g, '').replace(/[ \t]+/g, ' ').trim();
+const kapital = s => { s = latin(s); return s ? s[0].toUpperCase() + s.slice(1) : ''; };
+const waktuR = r => r.tanggal + ' ' + (r.jam || '00:00');
+const tglKecil = iso => { const p = iso.split('-').map(Number); return p[2] + ' ' + BLN[p[1] - 1]; };
+/* Sama dengan pekerjaan_ di server: laporan belum selesai yang sudah dilanjutkan tidak dihitung lagi. */
+function gabungKerja(rows) {
+  const ada = {}, out = [];
+  rows.slice().sort((a, b) => waktuR(a) < waktuR(b) ? 1 : waktuR(a) > waktuR(b) ? -1 : 0).forEach(r => {
+    const k = r.unit + '|' + r.perangkat;
+    if (r.status === 'Selesai' || !ada[k]) out.push(r);
+    ada[k] = 1;
+  });
+  return out.reverse();
+}
+function hitungPer(rows, f) {
+  const m = {};
+  rows.forEach(r => { const k = f(r), g = m[k] || (m[k] = { k: k, n: 0, by: {} }); g.n++; g.by[r.status] = (g.by[r.status] || 0) + 1; });
+  return Object.keys(m).map(k => m[k]).sort((a, b) => b.n - a.n || (a.k < b.k ? -1 : 1));
+}
+const beda = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5);
+const daftarU = (a, n) => { const u = a.filter((x, i) => a.indexOf(x) === i); return u.slice(0, n).join(', ') + (u.length > n ? ', dan ' + (u.length - n) + ' lainnya' : ''); };
+
+/* Semua angka laporan disusun di sini, terpisah dari gambar PDF-nya. lama = laporan dari hari-hari sebelumnya (boleh kosong). */
+function susunLaporan(d, jenis, lama) {
+  const J = d.rows.length ? gabungKerja(d.rows) : [], hari = beda(d.from, d.to) + 1, n = J.length, st = {};
+  DEF.status.forEach(s => { st[s] = J.filter(r => r.status === s).length; });
+  let sblm = null, labelSblm = '';
+  if (lama) {
+    const z = addDays(d.from, -1), a = addDays(d.from, -hari);
+    const R = d.shift ? lama.filter(r => waktuR(r) >= z + ' 20:00' && waktuR(r) <= d.from + ' 06:59') : lama.filter(r => r.tanggal >= a && r.tanggal <= z);
+    const L = gabungKerja(R);
+    labelSblm = d.shift ? 'shift ' + tglKecil(z) : hari === 1 ? tglKecil(z) : (a.slice(0, 7) === z.slice(0, 7) ? +a.slice(8) : tglKecil(a)) + '-' + tglKecil(z);
+    if (L.length) { sblm = { n: L.length, by: {} }; DEF.status.forEach(s => { sblm.by[s] = L.filter(r => r.status === s).length; }); }
+  }
+  const I = [], open = d.open || [], esk = open.filter(o => o.status === 'Eskalasi'), tua = open.filter(o => o.status !== 'Eskalasi' && beda(o.mulai, d.today) >= 3);
+  if (esk.length) I.push(['bad', esk.length + ' pekerjaan perlu keputusan', esk.slice(0, 5).map(o => sebutUnit(o.unit) + ' (' + (latin(o.akar || o.kendala) || o.perangkat).toLowerCase().slice(0, 60) + ')').join(', ') + (esk.length > 5 ? ', dan ' + (esk.length - 5) + ' lainnya' : '') + '. Tidak bisa selesai di teknisi, jadi perlu jawaban dari pihak terkait.']);
+  if (tua.length) I.push(['warn', tua.length + ' pekerjaan belum selesai 3 hari atau lebih', daftarU(tua.slice().sort((a, b) => a.mulai < b.mulai ? -1 : 1).map(o => sebutUnit(o.unit) + ' (' + beda(o.mulai, d.today) + ' hari)'), 8) + '. Tentukan siapa yang melanjutkan dan kapan.']);
+  // unit yang diperbaiki lagi: ada pekerjaan Selesai sebelumnya untuk unit dan perangkat yang sama dalam 14 hari. Audit rutin tidak dihitung.
+  const rutin = r => /\baudit\b/i.test((r.kendala || '') + ' ' + (r.akar || '')), semua = (lama || []).concat(d.rows).filter(r => !rutin(r)), ul = {};
+  J.filter(r => !rutin(r)).forEach(r => { const c = semua.filter(q => q.unit === r.unit && q.perangkat === r.perangkat && q.status === 'Selesai' && waktuR(q) < waktuR(r) && beda(q.tanggal, r.tanggal) <= 14).length; if (c) ul[r.unit + '|' + r.perangkat] = [r, Math.max(c, (ul[r.unit + '|' + r.perangkat] || [0, 0])[1])]; });
+  const U = Object.keys(ul).map(k => ul[k]).sort((a, b) => b[1] - a[1]);
+  if (U.length) I.push(['warn', U.length + ' unit ditangani lagi setelah pernah selesai', daftarU(U.map(q => sebutUnit(q[0].unit) + ' (' + q[0].perangkat + ')'), 8) + '. Perangkat yang sama dikerjakan lagi dalam 14 hari. Cek apakah masalahnya sama.']);
+  const P = hitungPer(J, r => r.perangkat + (r.kategori ? ', ' + r.kategori : ''));
+  if (n && P[0].n > 1) I.push(['i', 'Paling sering: ' + P[0].k, P[0].n + ' dari ' + n + ' pekerjaan, ' + (P[0].by['Selesai'] || 0) + ' selesai. Unit: ' + daftarU(J.filter(r => r.perangkat + (r.kategori ? ', ' + r.kategori : '') === P[0].k).map(r => sebutUnit(r.unit)), 10) + '.']);
+  const X = [], tf = J.filter(r => !(r.foto || []).length), tp = J.filter(r => { const k = kodeBus(r.unit), o = r.operator || ''; return k && /AMI|JTT/.test(o) && o.indexOf(k[0] === 'J' ? 'JTT' : 'AMI') < 0; }), uj = J.filter(r => /^(test|uji)\b/i.test(r.teknisi));
+  if (tf.length) X.push(tf.length + ' tanpa foto bukti (' + daftarU(tf.map(r => sebutUnit(r.unit)), 6) + ')');
+  if (tp.length) X.push('pool tidak cocok dengan nomor lambung: ' + daftarU(tp.map(r => sebutUnit(r.unit) + ' tertulis ' + r.operator.replace('Trans Jogja - ', '')), 5));
+  if (uj.length) X.push(uj.length + ' laporan uji coba ikut terhitung');
+  if (X.length) I.push(['i', 'Data yang perlu dirapikan', kapital(X.join('; ')) + '.']);
+  const susul = J.filter(r => r.status !== 'Selesai' && r.lanjut && r.lanjut.status === 'Selesai');
+  if (susul.length) I.unshift(['ok', susul.length + ' pekerjaan sudah diselesaikan setelah periode ini', daftarU(susul.map(r => sebutUnit(r.unit)), 12) + '. Di laporan ini statusnya tetap seperti saat periode berjalan.']);
+  if (n && st['Selesai'] === n) I.unshift(['ok', 'Semua pekerjaan selesai', n + ' pekerjaan di ' + J.map(r => r.unit).filter((x, i, a) => a.indexOf(x) === i).length + ' unit tuntas pada periode ini.']);
+  return { J: J, n: n, st: st, hari: hari, unit: J.map(r => r.unit).filter((x, i, a) => a.indexOf(x) === i).length, sblm: sblm, labelSblm: labelSblm, I: I, open: open, susul: susul.length,
+    pct: n ? st['Selesai'] / n * 100 : 0, jenis: jenis, tek: hitungPer(J, r => latin(r.teknisi) || '-'), alat: hitungPer(J, r => r.perangkat), pool: hitungPer(J, poolUnit),
+    tj: d.rows.every(r => !r.operator || r.operator.indexOf('Trans Jogja') === 0) };
+}
+
+function gambarLaporan(d, L, logo) {
+  const p = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' }), M = 14, W = 182, O = '#c2410c', G = '#5b6472', K = '#1f2937', TT = { ok: '#24864f', bad: '#c9281d', warn: '#b7791f', i: '#64748b' };
+  let y = 0;
+  const pc = v => v.toFixed(1).replace('.0', '').replace('.', ',') + '%';
+  const tx = (t, x, yy, z, w, c, o) => { p.setFont('helvetica', w || 'normal'); p.setFontSize(z || 10); p.setTextColor(c || K); p.text(t, x, yy, o || {}); };
+  const kt = (x, yy, w, h, c) => { p.setFillColor(c); p.rect(x, yy, w, h, 'F'); };
+  const ruang = h => { if (y + h > 278) { p.addPage(); y = 20; } };
+  const jd = (t, k, h) => { ruang(h || 30); kt(M, y - 4.2, 1.3, 5.6, O); tx(t, M + 4, y, 12.5, 'bold'); if (k) tx(k, M + W, y, 8.5, 'normal', G, { align: 'right' }); y += 6; };
+  const tb = o => {
+    p.autoTable(Object.assign({ startY: y - 1, margin: { left: M, right: M, top: 18, bottom: 18 }, rowPageBreak: 'avoid', alternateRowStyles: { fillColor: '#f8f8f9' } }, o, {
+      styles: Object.assign({ fontSize: 8.5, cellPadding: 1.8, textColor: K, valign: 'top', lineColor: '#e3e6ea' }, o.styles || {}), headStyles: { fillColor: o.warna || O, textColor: '#ffffff' } }));
+    y = p.lastAutoTable.finalY + 9;
+  };
+  const kanan = dari => c => { if (c.section === 'head' && c.column.index >= dari) c.cell.styles.halign = 'right'; };
+  const kol = (dari, n) => { const o = {}; for (let i = dari; i < n; i++) o[i] = { halign: 'right' }; return o; };
+  const periode = d.shift ? latin(d.label).replace(/^Shift Malam[:, ]*/i, '') : d.from === d.to ? tglPendek(d.from) : tglPendek(d.from) + ' - ' + tglPendek(d.to);
+  const pelanggan = L.tj ? 'NGI Trans Jogja' : 'Semua operator';
+
+  // kepala laporan
+  if (logo) p.addImage(logo.url, 'PNG', M, 9, 34, 34 * logo.h / logo.w);
+  tx(pelanggan, M + W, 14, 11, 'bold', K, { align: 'right' }); tx(periode, M + W, 19.5, 10, 'normal', G, { align: 'right' });
+  kt(0, 25, 210, 35, O);
+  tx('Laporan Daily Activity Teknisi ' + L.jenis, M, 33, 10, 'bold', '#ffffff');
+  tx(L.st['Selesai'] + ' dari ' + L.n + ' pekerjaan selesai', M, 42, 17, 'bold', '#ffffff');
+  const df = L.sblm ? L.pct - L.sblm.by['Selesai'] / L.sblm.n * 100 : null;
+  tx(pc(L.pct) + ' selesai.' + (df == null ? '' : Math.abs(df) < .05 ? ' Sama dengan ' + L.labelSblm + '.' : ' ' + (df > 0 ? 'Naik ' : 'Turun ') + Math.abs(df).toFixed(1).replace('.', ',') + ' poin dari ' + L.labelSblm + ' (' + pc(L.sblm.by['Selesai'] / L.sblm.n * 100) + ').'), M, 49.5, 10, 'normal', '#ffffff');
+  tx(L.unit + ' unit ditangani oleh ' + L.tek.length + ' teknisi.' + (d.rows.length > L.n ? ' ' + d.rows.length + ' laporan masuk, tindak lanjut unit yang sama digabung.' : ''), M, 55, 9.5, 'normal', '#ffffff');
+
+  // angka utama
+  y = 68;
+  const blm = L.n - L.st['Selesai'], kp = [['Pekerjaan', String(L.n), L.sblm ? L.labelSblm + ': ' + L.sblm.n : d.rows.length + ' laporan masuk'], ['Unit ditangani', String(L.unit), L.pool.slice(0, 2).map(q => q.k + ' ' + q.n).join(', ') + ' pekerjaan'],
+    ['Selesai', pc(L.pct), L.st['Selesai'] + ' dari ' + L.n + ' pekerjaan'], ['Belum selesai', String(blm), !blm ? 'Tidak ada sisa' : L.susul ? L.susul + ' sudah selesai setelahnya' : 'Pada periode ini'], ['Masih terbuka', String(L.open.length), 'Semua periode, per ' + tglKecil(d.today)]], kw = W / 5;
+  kp.forEach((q, i) => {
+    const x = M + i * kw + (i ? 3 : 0); if (i) { p.setDrawColor('#e3e6ea'); p.line(M + i * kw, y - 1, M + i * kw, y + 17); }
+    tx(q[0], x, y + 2, 8.5, 'normal', G); tx(q[1], x, y + 8.5, 13, 'bold'); p.setFontSize(7.5); tx(p.splitTextToSize(q[2], kw - 5).slice(0, 2), x, y + 13, 7.5, 'normal', G);
+  });
+  y = 97;
+
+  // status, dengan kotak warna di tabel sebagai keterangan grafik
+  jd('Status pekerjaan', periode);
+  const ada = DEF.status.filter(s => L.st[s]), min = 8, kc = ada.filter(s => L.st[s] / L.n * W < min), sisa = W - kc.length * min, sn = ada.filter(s => kc.indexOf(s) < 0).reduce((t, s) => t + L.st[s], 0) || 1;
+  let x = M;
+  ada.forEach(s => { const l = kc.indexOf(s) >= 0 ? min : L.st[s] / sn * sisa; kt(x, y - 2, l - .5, 8, ST_WARNA[s]); tx(String(L.st[s]), x + l / 2, y + 3.3, 9, 'bold', s === 'Menunggu' ? K : '#ffffff', { align: 'center' }); x += l; });
+  y += 11;
+  const SB = DEF.status.filter(s => L.st[s] || (L.sblm && L.sblm.by[s]));
+  tb({ head: [['Status', 'Pekerjaan', '% dari ' + L.n].concat(L.sblm ? ['Dibanding ' + L.labelSblm] : [])],
+    body: SB.map(s => { const b = L.sblm ? L.st[s] - L.sblm.by[s] : 0; return [s, L.st[s], pc(L.st[s] / L.n * 100)].concat(L.sblm ? [b ? (b > 0 ? '+' : '-') + Math.abs(b) : 'Tetap'] : []); }),
+    columnStyles: Object.assign({ 0: { cellWidth: 70, cellPadding: { top: 1.5, bottom: 1.5, right: 1.5, left: 7 } } }, kol(1, 4)), styles: { cellPadding: 1.5 }, didParseCell: kanan(1),
+    didDrawCell: c => { if (c.section === 'body' && !c.column.index) kt(c.cell.x + 2, c.cell.y + c.cell.height / 2 - 1.4, 2.8, 2.8, ST_WARNA[SB[c.row.index]]); } });
+
+  // tren, hanya untuk lebih dari satu hari
+  if (!d.shift && L.hari > 1 && L.hari <= 31) {
+    jd('Tren per hari', 'Jumlah pekerjaan, warna sama dengan tabel status', 56);
+    const h = 34, b = y + h + 2, pw = W / L.hari, H = []; for (let i = 0; i < L.hari; i++) { const t = addDays(d.from, i), q = L.J.filter(r => r.tanggal === t); H.push([t, q.length, DEF.status.map(s => q.filter(r => r.status === s).length)]); }
+    const mx = Math.max.apply(null, H.map(q => q[1]).concat([1])), bw = Math.min(16, pw * .7), tiap = Math.ceil(L.hari / 12);
+    p.setDrawColor('#d5d9df'); p.line(M, b, M + W, b);
+    H.forEach((q, i) => {
+      const cx = M + pw * (i + .5); let t = b;
+      q[2].forEach((v, j) => { if (v) { const l = v / mx * (h - 6); t -= l; kt(cx - bw / 2, t, bw, l, ST_WARNA[DEF.status[j]]); } });
+      tx(String(q[1]), cx, t - 1.5, 8, q[1] ? 'bold' : 'normal', q[1] ? K : G, { align: 'center' });
+      if (i % tiap === 0) tx(tglKecil(q[0]), cx, b + 4, 7.5, 'normal', G, { align: 'center' });
+    });
+    y = b + 13;
+  }
+
+  // ringkasan otomatis
+  if (L.I.length) {
+    jd('Ringkasan dan langkah berikutnya', 'Disusun otomatis dari laporan teknisi'); y += 2;
+    L.I.forEach(q => { p.setFont('helvetica', 'normal'); p.setFontSize(9); const l = p.splitTextToSize(latin(q[2]), W - 7); ruang(8 + l.length * 4); p.setFillColor(TT[q[0]]); p.circle(M + 1.8, y - 1.2, 1.5, 'F'); tx(latin(q[1]), M + 7, y, 10, 'bold'); y += 4.5; tx(l, M + 7, y, 9, 'normal', G); y += l.length * 4 + 3; });
+    y += 4;
+  }
+
+  // yang masih terbuka
+  jd('Perlu ditindaklanjuti', L.open.length + ' pekerjaan, kondisi per ' + tglPendek(d.today));
+  if (!L.open.length) { tx('Tidak ada pekerjaan yang masih terbuka.', M, y, 9.5, 'normal', G); y += 9; }
+  ['Eskalasi', 'Menunggu', 'Dalam Proses'].forEach(s => {
+    const o = L.open.filter(q => q.status === s); if (!o.length) return; ruang(24);
+    tb({ warna: { 'Eskalasi': '#c9281d', 'Menunggu': '#9a6700', 'Dalam Proses': '#2563eb' }[s], head: [[s + ': ' + o.length + ' pekerjaan', 'Masalah', 'Penanganan terakhir', 'Teknisi', 'Sejak']],
+      body: o.map(q => [(kodeBus(q.unit) ? kodeBus(q.unit) + '\n' : '') + platUnit(q.unit) + '\n' + q.perangkat, [kapital(q.kendala), kapital(q.akar)].filter(String).join('\n') || '-', kapital(q.tindakan) || '-', latin(q.teknisi), tglKecil(q.mulai) + '\n' + (beda(q.mulai, d.today) ? beda(q.mulai, d.today) + ' hari' : 'hari ini')]),
+      columnStyles: { 0: { cellWidth: 38 }, 1: { cellWidth: 48 }, 3: { cellWidth: 24 }, 4: { cellWidth: 20 } } });
+    y -= 4;
+  });
+  if (L.open.length) { tx(['Eskalasi', 'Menunggu', 'Dalam Proses'].filter(s => L.open.some(q => q.status === s)).map(s => s + ': ' + ST_ARTI[s]).join('. ') + '.', M, y, 8, 'normal', G); y += 10; }
+
+  // rekap per kelompok
+  jd('Hasil per perangkat, pool, dan teknisi', L.n + ' pekerjaan', 45);
+  [['Perangkat', L.alat], ['Pool', L.pool], ['Teknisi', L.tek]].forEach(q => {
+    ruang(12 + q[1].length * 6);
+    tb({ head: [[q[0], 'Pekerjaan'].concat(DEF.status)], body: q[1].map(g => [g.k, g.n].concat(DEF.status.map(s => g.by[s] || '-'))), columnStyles: Object.assign({ 0: { cellWidth: 62 } }, kol(1, 6)), styles: { cellPadding: 1.5 }, didParseCell: kanan(1) });
+    y -= 3;
+  });
+  y += 4;
+
+  // rincian
+  jd('Rincian pekerjaan', L.n + ' pekerjaan');
+  tb({ head: [['Unit', 'Waktu', 'Perangkat', 'Masalah', 'Penanganan', 'Teknisi', 'Status']],
+    body: L.J.map(r => [(kodeBus(r.unit) ? kodeBus(r.unit) + '\n' : '') + platUnit(r.unit), tglKecil(r.tanggal) + '\n' + r.jam, r.perangkat + (r.kategori ? '\n' + latin(r.kategori) : ''), [kapital(r.kendala), kapital(r.akar)].filter(String).join('\n') || '-',
+      (kapital(r.tindakan) || '-') + (r.jo ? '\n' + latin(joLabel(r.jo)) : ''), latin(r.teknisi), r.status + (r.lanjut ? '\n' + (r.lanjut.status === 'Selesai' ? 'Selesai ' : r.lanjut.status + ' ') + tglKecil(r.lanjut.tanggal) : '')]),
+    styles: { fontSize: 8 }, columnStyles: { 0: { cellWidth: 27 }, 1: { cellWidth: 14 }, 2: { cellWidth: 25 }, 3: { cellWidth: 38 }, 5: { cellWidth: 18 }, 6: { cellWidth: 23, fontStyle: 'bold' } },
+    didParseCell: c => { if (c.section === 'body' && c.column.index === 6) c.cell.styles.textColor = ST_TEKS[L.J[c.row.index].status] || K; } });
+
+  p.setFontSize(8);
+  const ct = p.splitTextToSize((L.J.concat(L.open).some(r => kodeBus(r.unit)) ? 'Kode bus: A = AMI, J = JTT, diikuti nomor lambung. Contoh A113 = AMI lambung 113. ' : '') + 'Catatan: satu pekerjaan adalah satu unit dan satu perangkat. Laporan yang belum selesai digabung dengan tindak lanjutnya. Baris kedua di kolom Masalah adalah akar masalah. Ringkasan disusun otomatis dari laporan teknisi, pastikan lewat pengecekan.', W);
+  y -= 3; if (y + ct.length * 3.3 > 284) { p.addPage(); y = 20; } tx(ct, M, y, 8, 'normal', G);
+  const hal = p.getNumberOfPages(); for (let i = 1; i <= hal; i++) { p.setPage(i); tx('Daily Activity Teknisi, dibuat ' + tglPendek(d.today), M, 290, 8, 'normal', G); tx(i + ' / ' + hal, M + W, 290, 8, 'normal', G, { align: 'right' }); }
+  return p;
+}
+
+function logoPdf() {
+  try {
+    const im = $('.top .brand img.logo-l'), w = im.naturalWidth, h = im.naturalHeight; if (!w) return null;
+    const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(im, 0, 0);
+    return { url: c.toDataURL('image/png'), w: w, h: h };
+  } catch (e) { return null; }
+}
+async function unduhPdf(btn) {
+  const d = S.dash; if (!d || !d.rows.length) { toast('Belum ada laporan pada periode ini.', 'err'); return; }
+  const key = S.range.key, asli = btn.textContent; btn.disabled = true; btn.textContent = 'Menyiapkan PDF…';
+  try {
+    try { await muatPdf(); } catch (e) { toast('Pembuat PDF tidak bisa dimuat. Memakai cetak biasa.', 'err'); cetak(); return; }
+    const hari = beda(d.from, d.to) + 1; let lama = null;
+    // pembanding: periode sebelumnya, minimal 14 hari untuk melihat unit yang berulang. Gagal mengambil = laporan tetap jadi, tanpa pembanding.
+    try { lama = (await api('dashboard', { from: addDays(d.from, -Math.min(92, Math.max(14, hari))), to: d.shift ? d.from : addDays(d.from, -1) })).rows; } catch (e) { toast('Pembanding periode sebelumnya tidak terambil.', ''); }
+    if (lama && d.shift) { const id = {}; d.rows.forEach(r => { id[r.id] = 1; }); lama = lama.filter(r => !id[r.id]); }
+    const jenis = d.shift ? 'Shift Malam' : hari === 1 ? 'Harian' : key === '7d' ? 'Mingguan' : key === 'month' ? 'Bulanan' : 'per Periode';
+    const L = susunLaporan(d, jenis, lama), p = gambarLaporan(d, L, logoPdf());
+    const a = document.createElement('a'); a.href = URL.createObjectURL(p.output('blob'));
+    a.download = 'Laporan_Daily_Activity_' + jenis.replace(/ /g, '_') + '_' + (L.tj ? 'NGI_Trans_Jogja_' : '') + d.from + (d.to !== d.from ? '_sd_' + d.to : '') + '.pdf';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+    toast('Laporan PDF selesai dibuat.', 'ok');
+  } catch (e) { toast('PDF gagal dibuat: ' + e.message, 'err'); }
+  finally { btn.disabled = false; btn.textContent = asli; }
+}
+/* ======================= PENGAJUAN JO KE CS ======================= */
+/* Khusus Trans Jogja (AMI dan JTT). Satu JO = satu unit + satu perangkat; Running Text diajukan sebagai MDVR. Penulisan nopol berbeda: Fuel Sensor pakai spasi (AB 7939 AK-27), MDVR rapat (AB7939AK-27). */
+const JO_CO = 'NUSANTARA GLOBAL INOVASI JOGJA';
+const JO_ALAT = [['Fuel Sensor', 'GPS FUEL SENSOR'], ['MDVR', 'MDVR']];
+const alatJo = r => r.perangkat === 'Fuel Sensor' ? 'Fuel Sensor' : 'MDVR';
+const nopolJo = r => r.perangkat === 'Fuel Sensor' ? platUnit(r.unit) : r.unit;
+const milikJogja = r => !!kodeBus(r.unit) || (r.operator || '').indexOf('Trans Jogja') === 0;
+/* Catatan "sudah diajukan" disimpan di HP / laptop ini saja, 60 hari. b = belum selesai saat diajukan. */
+const joCatat = { baca() { try { const a = JSON.parse(ls.get('jo_kirim') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } },
+  tulis(a) { const min = addDays(isoDate(new Date()), -60); ls.set('jo_kirim', JSON.stringify(a.filter(x => x.t >= min).slice(-600))); } };
+let JOL = [];
+/* status pengajuan tiap pekerjaan: 'jo' sudah ada nomor JO, 'kirim' sudah diajukan, 'lanjut' tindak lanjut dari yang sudah diajukan, '' belum */
+function susunJo(rows) {
+  const cat = joCatat.baca(), J = gabungKerja(rows).filter(milikJogja); let ubah = false;
+  const L = J.map(r => {
+    const k = r.unit + '|' + r.perangkat, t = waktuR(r); let s = '';
+    if (r.jo) s = 'jo';
+    else if (cat.some(c => c.id === r.id)) s = 'kirim';
+    else { const c = cat.find(q => q.b && q.k === k && q.t < t); if (c) { s = 'lanjut'; if (r.status === 'Selesai') { c.b = 0; cat.push({ id: r.id, k: k, t: t, b: 0 }); ubah = true; } } }
+    return { r: r, s: s, on: !s };
+  });
+  if (ubah) joCatat.tulis(cat);
+  return L;
+}
+function teksJo(L, d) {
+  const A = L.filter(x => x.on), n = a => A.filter(x => alatJo(x.r) === a).length, h = new Date().getHours(), O = [];
+  if (!A.length) return '';
+  const tgl = A.map(x => x.r.tanggal).sort(), a = tgl[0], z = tgl[tgl.length - 1], unit = A.map(x => x.r.unit).filter((u, i, b) => b.indexOf(u) === i).length;
+  O.push('Selamat ' + (h < 11 ? 'pagi' : h < 15 ? 'siang' : h < 18 ? 'sore' : 'malam') + ' Tim CS EasyGo,', '', 'Mohon bantuannya untuk dibuatkan Job Order (JO) atas unit berikut:', '',
+    'Company Name : ' + JO_CO, 'Tanggal pekerjaan : ' + (d.shift ? d.label : a === z ? tglPanjang(a) : tglPendek(a) + ' s.d. ' + tglPendek(z)), 'Total : ' + unit + ' unit / ' + A.length + ' JO');
+  JO_ALAT.forEach(q => { if (n(q[0])) O.push('- ' + (q[0] === 'Fuel Sensor' ? 'GPS Fuel Sensor' : q[0]) + ' : ' + n(q[0]) + ' JO'); });
+  let huruf = 0;
+  JO_ALAT.forEach(q => {
+    const X = A.filter(x => alatJo(x.r) === q[0]); if (!X.length) return;
+    O.push('', 'AB'[huruf++] + '. ' + q[1] + ' (' + X.length + ' JO)');
+    X.forEach((x, i) => {
+      const r = x.r, m = [bersihJo(r.kendala), bersihJo(r.akar)].filter(String);
+      O.push('', (i + 1) + '. Nopol : ' + nopolJo(r), '   Pool : ' + poolUnit(r)); if (r.perangkat === 'Running Text') O.push('   Perangkat : Running Text');
+      O.push('   Kendala : ' + (m[0] || '-') + (m[1] && m[1].toLowerCase() !== m[0].toLowerCase() ? ' (' + m[1].toLowerCase() + ')' : ''),
+        '   Tindakan : ' + (bersihJo(r.tindakan) || '-'), '   Status : ' + r.status);
+    });
+  });
+  O.push('', 'Mohon diinfokan nomor JO-nya apabila sudah dibuat, agar dapat kami assign di VTS dan ditutup oleh teknisi.', '', 'Terima kasih.');
+  return O.join('\n');
+}
+const bersihJo = s => { s = String(s || '').replace(/\s+/g, ' ').trim().replace(/[.\s]+$/, ''); return s ? s[0].toUpperCase() + s.slice(1) : ''; };
+function bukaJo() {
+  const d = S.dash; if (!d || !d.rows.length) { toast('Belum ada laporan pada periode ini.', 'err'); return; }
+  JOL = susunJo(d.rows);
+  if (!JOL.length) { toast('Tidak ada unit Trans Jogja pada periode ini.', 'err'); return; }
+  const lain = gabungKerja(d.rows).length - JOL.length;
+  $('#joPer').textContent = (d.label ? d.label : d.from === d.to ? tglPanjang(d.from) : tglPendek(d.from) + ' sampai ' + tglPendek(d.to)) + '. Hilangkan centang unit yang tidak perlu JO.' + (lain ? ' ' + lain + ' unit operator lain tidak ikut, karena Company Name-nya berbeda.' : '');
+  $('#btnBagi').classList.toggle('hidden', !navigator.share);
+  gambarJo(); openModal('#mJo'); $('#mJo>div').scrollTop = 0;
+}
+function gambarJo() {
+  const ket = { jo: x => joLabel(x.r.jo), kirim: () => 'Sudah diajukan', lanjut: () => 'Lanjutan yang sudah diajukan' };
+  $('#joList').innerHTML = JO_ALAT.map(q => {
+    const X = JOL.map((x, i) => [x, i]).filter(p => alatJo(p[0].r) === q[0]); if (!X.length) return '';
+    return '<div class="joh"><b>' + esc(q[0]) + '</b><button type="button" class="btn ghost sm" data-joall="' + esc(q[0]) + '">' + (X.every(p => p[0].on) ? 'Kosongkan' : 'Pilih semua') + '</button></div>' +
+      X.map(p => { const x = p[0], r = x.r; return '<label class="jor"><input type="checkbox" data-jo="' + p[1] + '"' + (x.on ? ' checked' : '') + '><span><b>' + esc(nopolJo(r)) + '</b>' + (x.s ? '<em>' + esc(ket[x.s](x)) + '</em>' : '') +
+        '<small>' + esc([r.perangkat === 'Running Text' ? 'Running Text' : '', bersihJo(r.kendala) || r.kategori, r.status, tglKecil(r.tanggal) + ' ' + r.jam].filter(String).join(' · ')) + '</small></span></label>'; }).join('');
+  }).join('');
+  segarJo();
+}
+function segarJo() {
+  const n = JOL.filter(x => x.on).length;
+  $('#joText').value = teksJo(JOL, S.dash); $('#joN').textContent = n + ' dari ' + JOL.length + ' dipilih';
+  ['#btnSalinJo', '#btnBagi'].forEach(i => { $(i).disabled = !n; });
+}
+/* Setelah pesan disalin atau dibagikan, unitnya dicatat supaya besok tidak diajukan dua kali. Daftar di layar tidak berubah. */
+function catatJo() {
+  const cat = joCatat.baca();
+  JOL.filter(x => x.on).forEach(x => { if (!cat.some(c => c.id === x.r.id)) cat.push({ id: x.r.id, k: x.r.unit + '|' + x.r.perangkat, t: waktuR(x.r), b: x.r.status === 'Selesai' ? 0 : 1 }); });
+  joCatat.tulis(cat);
+}
+async function salinJo() {
+  const ta = $('#joText'), n = JOL.filter(x => x.on).length; let ok = false;
+  try { await navigator.clipboard.writeText(ta.value); ok = true; } catch (e) { ta.focus(); ta.select(); try { ok = document.execCommand('copy'); } catch (e2) {} }
+  if (!ok) { toast('Salin manual: tekan lama teks lalu pilih Salin.', 'err'); return; }
+  catatJo(); toast('Pengajuan ' + n + ' JO disalin. Tempel di chat CS.', 'ok');
+}
+async function bagiJo() {
+  try { await navigator.share({ text: $('#joText').value }); catatJo(); toast('Pengajuan JO dibagikan.', 'ok'); }
+  catch (e) { if (e.name !== 'AbortError') toast('Tidak bisa membagikan. Pakai Salin pesan.', 'err'); }
+}
 async function ekspor(btn, tipe) {
   if (!S.dash) return;
   const asli = btn.textContent; btn.disabled = true; btn.textContent = 'Mengekspor…';
@@ -1094,7 +1420,7 @@ function bind() {
     const t = ev.target;
     const rg = t.closest('[data-range]'); if (rg) { S.range.key = rg.dataset.range; if (S.range.key === 'custom' && !S.range.from) { S.range.from = S.range.to = isoDate(new Date()); $('#rFrom').value = $('#rTo').value = S.range.from; } S.shown = 60; renderChips(); loadDash(true); return; }
     const a = t.closest('[data-act]');
-    if (a) { const k = a.dataset.act; if (k === 'copy') copyText(S.dash.text); if (k === 'csv') unduhCsv(); if (k === 'print') cetak(); if (k === 'tg') kirimTelegram(a); if (k.indexOf('xls') === 0) ekspor(a, k.slice(3)); return; }
+    if (a) { const k = a.dataset.act; if (k === 'copy') copyText(S.dash.text); if (k === 'csv') unduhCsv(); if (k === 'print') cetak(); if (k === 'pdf') unduhPdf(a); if (k === 'jo') bukaJo(); if (k === 'tg') kirimTelegram(a); if (k.indexOf('xls') === 0) ekspor(a, k.slice(3)); return; }
     if (t.closest('[data-reload]')) { loadDash(true); return; }
     if (t.closest('[data-more]')) { S.shown += 60; renderRiwayat(); return; }
     const hp = t.closest('[data-hapus]'); if (hp) { tanyaHapus(hp.dataset.hapus); return; }
@@ -1109,6 +1435,9 @@ function bind() {
   $('#btnSettings').addEventListener('click', () => openSettings());
   $('#btnSetupNow').addEventListener('click', () => openSettings());
   $('#hpYa').addEventListener('click', hapusLaporan);
+  $('#joList').addEventListener('change', ev => { const i = ev.target.dataset.jo; if (i != null) { JOL[+i].on = ev.target.checked; segarJo(); } });
+  $('#joList').addEventListener('click', ev => { const b = ev.target.closest('[data-joall]'); if (!b) return; const X = JOL.filter(x => alatJo(x.r) === b.dataset.joall), v = !X.every(x => x.on); X.forEach(x => { x.on = v; }); gambarJo(); });
+  $('#btnSalinJo').addEventListener('click', salinJo); $('#btnBagi').addEventListener('click', bagiJo);
   $('#pill').addEventListener('click', () => { if (S.qCount) showQueue(); else if (!navigator.onLine) toast('HP sedang offline.', ''); });
   $('#qRetry').addEventListener('click', async () => { await flushQueue(true); if (!S.qCount) closeModal('#mQueue'); else showQueue(); });
   $('#sSave').addEventListener('click', async () => { saveSettings(); closeModal('#mSettings'); updateBanner(); await loadConfig(); flushQueue(); if (S.tab !== 'lapor') loadDash(true); toast('Pengaturan disimpan.', 'ok'); });
